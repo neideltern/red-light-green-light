@@ -10,7 +10,7 @@ When you complete a task, mark it `[x]` and add it to [CHANGELOG.md](CHANGELOG.m
 - [ ] Review the notifications and their texts.
 
 ## Outages
-- [ ] Test the national outage APIs. Compare their data accuracy for Mykolaiv with off.energy.mk.ua.
+- [x] Test the national outage APIs. Compare their data accuracy for Mykolaiv with off.energy.mk.ua. Result: no free national API; the app supports only the Mykolaiv oblast ([research](docs/research-national-outage-apis.md)).
 - [ ] Review the notification system.
 - [ ] Update the small and large widgets.
 - [ ] Review the design of the medium widget.

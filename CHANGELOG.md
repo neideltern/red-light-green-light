@@ -13,6 +13,7 @@ The version number is `MARKETING_VERSION` in `project.yml`.
 - In English, the app shows English names of oblasts, raions and cities (official names of oblasts, national transliteration for the others).
 - Date and time controls use the app language and time format, not the system locale.
 - Each location has a main switch for schedule notifications and a main switch for alert notifications.
+- Outage schedules work only for the Mykolaiv oblast. For a city in a different oblast, the schedule notifications are off, and the location and the outage widget tell that the schedules do not work for this oblast.
 - The Dock icon shows while the window is open. When you close the window, the app goes back to the background without a Dock icon.
 
 ### Fixed

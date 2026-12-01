@@ -93,6 +93,7 @@ struct OutageWidgetView: View {
             Image(systemName: "bolt.badge.clock").font(.title)
             Text(entry.snapshot == nil ? tr("Запустіть застосунок Red Light, Green Light", "Open the Red Light, Green Light app")
                  : entry.placeMissing ? tr("Локацію видалено. Оберіть іншу: правий клік → «Редагувати віджет»", "Location deleted. Pick another: right-click → Edit Widget")
+                 : entry.placeUnsupported ? tr("Графіки є лише для Миколаївської області", "Schedules exist only for the Mykolaiv oblast")
                  : entry.placeWithoutQueue ? tr("У локації не обрано групу відключень. Оберіть її в застосунку", "No outage group in this location. Choose one in the app")
                  : tr("Створіть локацію в застосунку Red Light, Green Light", "Create a location in the Red Light, Green Light app"))
                 .font(.caption).multilineTextAlignment(.center)

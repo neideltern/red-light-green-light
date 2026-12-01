@@ -13,6 +13,8 @@ struct OutageEntry: TimelineEntry {
     var placeMissing = false
     /// A location is selected, but it has no outage group.
     var placeWithoutQueue = false
+    /// The city of the location is outside the Mykolaiv oblast: there are no schedules for it.
+    var placeUnsupported = false
 
     var queue: OutageQueue? { queueId.flatMap { snapshot?.queue(id: $0) } }
 
@@ -74,7 +76,8 @@ struct Provider: AppIntentTimelineProvider {
         let resolved = ResolvedPlace.resolve(configuration.place, needsQueue: true)
         if let place = resolved.place {
             return OutageEntry(date: date, queueId: place.queueId, snapshot: snapshot,
-                               emergencyQueueIds: place.emergencyQueueIds, placeWithoutQueue: place.queueId == nil)
+                               emergencyQueueIds: place.emergencyQueueIds, placeWithoutQueue: place.queueId == nil,
+                               placeUnsupported: !place.supportsOutages(.bundled))
         }
         return OutageEntry(date: date, queueId: nil, snapshot: snapshot, placeMissing: resolved.missing)
     }

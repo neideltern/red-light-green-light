@@ -2,12 +2,14 @@
 
 macOS widgets for power outage schedules and air raid alerts in Ukraine.
 
+> **Outage schedules: only the Mykolaiv oblast.** The app gets the schedules from Mykolaivoblenergo (off.energy.mk.ua). There is no free national API for the other oblasts ([research](docs/research-national-outage-apis.md)). Air raid alerts work for all of Ukraine.
+
 A native app for macOS 14 and later. It shows widgets on the desktop and in Notification Center, and sends notifications about power outages (Mykolaivoblenergo, [off.energy.mk.ua](https://off.energy.mk.ua/)) and air raid alerts ([alerts.in.ua](https://alerts.in.ua/)).
 
 ## Features
 
 - **Background agent.** The app has no Dock icon and no menu bar item (`LSUIElement`). It starts at login and runs in the background.
-- **Outage schedules.** The app updates the schedule each 15 min (`NSBackgroundActivityScheduler`) and after the Mac wakes.
+- **Outage schedules (Mykolaiv oblast only).** For a city in a different oblast, the schedule notifications are off and the app tells that the schedules do not work there. The app updates the schedule each 15 min (`NSBackgroundActivityScheduler`) and after the Mac wakes.
 - **GAV / SGAV.** The app checks the emergency schedules each minute and sends a notification when they start or end.
 - **Locations.** You make locations in the app: city, GPV group, GAV / SGAV queues and notifications. A widget only selects a location in "Edit Widget".
 - **Air raid alerts.** You select the city in the location (oblast → hromada) or the app finds it from geolocation. The app keeps the API token in the Keychain. The app checks the alerts a maximum of one time each minute.

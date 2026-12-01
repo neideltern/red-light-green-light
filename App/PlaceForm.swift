@@ -111,7 +111,7 @@ struct PlaceOutageSection: View {
                     emergencyPicker(tr("Черга СГАВ", "SGAV queue"), kind: .sgav, selection: $place.sgavQueueId)
                 }
             } else {
-                Text(tr("Графіки відключень є лише для Миколаївської області (off.energy.mk.ua).", "Outage schedules are only available for Mykolaiv region (off.energy.mk.ua)."))
+                Label(tr("Графіки відключень не працюють для обраної області. Зараз застосунок підтримує лише Миколаївську область (Миколаївобленерго).", "Outage schedules do not work for the selected oblast. The app supports only the Mykolaiv oblast (Mykolaivoblenergo) now."), systemImage: "bolt.slash")
                     .foregroundStyle(.secondary)
             }
         } header: {
@@ -142,7 +142,17 @@ struct PlaceOutageNotificationsSection: View {
     @Binding var place: Place
 
     var body: some View {
-        if place.queueId != nil, place.supportsOutages(.bundled) {
+        if !place.supportsOutages(.bundled) {
+            // Schedules do not exist for this oblast: the notifications are off and cannot be turned on.
+            Section {
+                Toggle(tr("Отримувати сповіщення про графіки", "Get Schedule Notifications"), isOn: .constant(false))
+                    .disabled(true)
+            } header: {
+                Text(tr("Сповіщення про відключення", "Outage notifications"))
+            } footer: {
+                Text(tr("Графіки відключень не працюють для обраної області.", "Outage schedules do not work for the selected oblast."))
+            }
+        } else if place.queueId != nil {
             Section {
                 let n = $place.outageNotifications
                 Toggle(tr("Отримувати сповіщення про графіки", "Get Schedule Notifications"), isOn: n.enabled)

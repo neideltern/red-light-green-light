@@ -16,7 +16,7 @@ You set the locations on the "Locations" tab of the app window. A location has t
 
 The app saves the locations in the App Group (`places.json`, model `Place` in [Places.swift](../Packages/OutageKit/Sources/OutageKit/Places.swift)).
 
-- Schedules exist only for the Mykolaiv oblast. For cities in other oblasts, the outage section is not available.
+- Schedules exist only for the Mykolaiv oblast ([research](research-national-outage-apis.md)). For a city in a different oblast, the app does not save the queues, turns off the schedule notifications (the switch is off and not available) and tells that the schedules do not work for the selected oblast. The outage widget shows the same note.
 - Each location has a main switch for schedule notifications and a main switch for alert notifications. When a main switch is off, the location gets no notifications of that group. The other settings stay.
 - Locations with the same group join into one subscription (`QueueWatch.merge`) for the immediate and the scheduled notifications. Locations with the same city join into one alert target (`AlertTarget.from`): one status calculation and one notification. A notification type is on if it is on in one or more of these locations. Thus, notifications do not repeat.
 - API requests do not repeat: one `active.json` request each minute covers all cities, one history request covers one oblast, one schedule update covers all queues.
