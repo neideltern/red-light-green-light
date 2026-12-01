@@ -145,6 +145,8 @@ struct PlaceOutageNotificationsSection: View {
         if place.queueId != nil, place.supportsOutages(.bundled) {
             Section {
                 let n = $place.outageNotifications
+                Toggle(tr("Отримувати сповіщення про графіки", "Get Schedule Notifications"), isOn: n.enabled)
+                if place.outageNotifications.enabled {
                 Toggle(tr("Саммарі на початок дня", "Morning summary"), isOn: n.dailySummary)
                 if place.outageNotifications.dailySummary {
                     DatePicker(tr("Час саммарі", "Summary time"), selection: summaryTime, displayedComponents: .hourAndMinute)
@@ -161,6 +163,7 @@ struct PlaceOutageNotificationsSection: View {
                 Toggle(tr("Відключення скасовано", "Outages cancelled"), isOn: n.cancelled)
                 Toggle(tr("ГАВ / СГАВ: запровадження і скасування", "GAV / SGAV applied and lifted"), isOn: n.emergency)
                     .disabled(place.emergencyQueueIds.isEmpty)
+                }
             } header: {
                 Text(tr("Сповіщення про відключення", "Outage notifications"))
             }
@@ -190,13 +193,16 @@ struct PlaceAlertSection: View {
     var body: some View {
         if place.alertUID != nil {
             Section {
-                Toggle(tr("Тривога (жовтий і червоний рівні, підвищення рівня)", "Alert (yellow and red levels, level raised)"), isOn: $place.alertNotifications.notifyAlert)
-                Toggle(tr("Відбій", "All clear"), isOn: $place.alertNotifications.notifyAllClear)
-                Toggle(tr("Можлива тривога: тривога в області, але не в місті", "Possible alert: alert in the region but not in the city"), isOn: $place.alertNotifications.notifyPotential)
+                Toggle(tr("Отримувати сповіщення про тривоги", "Get Alert Notifications"), isOn: $place.alertNotifications.enabled)
+                if place.alertNotifications.enabled {
+                    Toggle(tr("Тривога (жовтий і червоний рівні, підвищення рівня)", "Alert (yellow and red levels, level raised)"), isOn: $place.alertNotifications.notifyAlert)
+                    Toggle(tr("Відбій", "All clear"), isOn: $place.alertNotifications.notifyAllClear)
+                    Toggle(tr("Можлива тривога: тривога в області, але не в місті", "Possible alert: alert in the region but not in the city"), isOn: $place.alertNotifications.notifyPotential)
+                }
             } header: {
                 Text(tr("Сповіщення про тривоги", "Alert notifications"))
             } footer: {
-                Text(tr("Перевірка раз на хвилину, тож нотифікація може прийти із затримкою до хвилини. Не покладайтеся лише на неї: слухайте сирени й офіційні канали.", "Checked once a minute, so a notification can be up to a minute late. Don't rely on it alone: listen for sirens and official channels."))
+                Text(tr("Перевірка раз на хвилину, тож нотифікація може прийти із затримкою до хвилини. Не покладайтеся лише на неї: слухайте сирени й офіційні канали. Якщо кілька локацій мають одне місто, сповіщення приходить один раз.", "Checked once a minute, so a notification can be up to a minute late. Don't rely on it alone: listen for sirens and official channels. If more than one location has the same city, the notification comes one time."))
             }
         }
     }

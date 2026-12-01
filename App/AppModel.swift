@@ -21,7 +21,11 @@ final class AppModel: ObservableObject {
     var onPlacesChange: (([Place]) -> Void)?
 
     /// Queue subscriptions for outage notifications: from the locations that have a group.
-    var watches: [QueueWatch] { places.compactMap(\.queueWatch) }
+    /// One subscription for each queue, so that locations with the same group do not get duplicate notifications.
+    var watches: [QueueWatch] { QueueWatch.merge(places.compactMap(\.queueWatch)) }
+    /// The subscriptions of all locations, not joined: for GAV / SGAV, because locations with the same
+    /// group can have different emergency queues.
+    private var placeWatches: [QueueWatch] { places.compactMap(\.queueWatch) }
     @Published private(set) var snapshot: Snapshot?
     @Published private(set) var lastError: String?
     @Published private(set) var isRefreshing = false
@@ -156,7 +160,7 @@ final class AppModel: ObservableObject {
             lastError = nil
 
             let immediate = NotificationComposer.immediate(
-                old: result.previous, new: result.snapshot, watches: QueueWatch.merge(watches), now: now)
+                old: result.previous, new: result.snapshot, watches: watches, now: now)
             await notifications.deliver(immediate)
             // GAV / SGAV can change between the checks each minute (for example, after the Mac wakes).
             await notifyEmergency(old: result.previous?.queues, new: result.snapshot.queues)
@@ -171,10 +175,10 @@ final class AppModel: ObservableObject {
 
     /// Notifications about the start and the end of GAV / SGAV for the address queues from the subscriptions.
     private func notifyEmergency(old: [OutageQueue]?, new: [OutageQueue]) async {
-        let changes = EmergencyEvents.diff(old: old, new: new, watches: watches)
+        let changes = EmergencyEvents.diff(old: old, new: new, watches: placeWatches)
         guard !changes.isEmpty else { return }
         let names = snapshot.map { s in { (id: Int) in s.queueName(id) } } ?? { "\($0)" }
-        let planned = EmergencyEvents.notifications(for: changes, watches: watches, gpvNames: names, now: .now)
+        let planned = EmergencyEvents.notifications(for: changes, watches: placeWatches, gpvNames: names, now: .now)
         log.info("Emergency notifications: \(planned.map(\.title), privacy: .public)")
         await notifications.deliver(planned)
     }

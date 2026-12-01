@@ -735,4 +735,50 @@ func snap(today runs: [(Int, Int, Character)], tomorrow: String? = nil) -> Snaps
     #expect(l[926]?.displayShortName == "м. Миколаїв")
     #expect(l[17]?.displayName == "Миколаївська область")
 }
+
+@Test func mainSwitchesTurnOffNotifications() throws {
+    var outage = NotificationSettings()
+    outage.enabled = false
+    #expect(outage.isSilent)
+    #expect(outage.effective.isSilent)
+    #expect(outage.dailySummary)   // the other values stay for when the switch is on again
+    var alert = AlertNotifications()
+    alert.enabled = false
+    #expect(alert.isSilent)
+    // Old data without the switch: on.
+    let old = try JSONDecoder().decode(AlertNotifications.self, from: Data(#"{"notifyAlert":true,"notifyAllClear":false,"notifyPotential":true}"#.utf8))
+    #expect(old.enabled && old.notifyAlert && !old.notifyAllClear)
+    let oldOutage = try JSONDecoder().decode(NotificationSettings.self, from: Data(#"{"dailySummary":false}"#.utf8))
+    #expect(oldOutage.enabled && !oldOutage.dailySummary)
+}
+
+@Test func sameCityAndQueueGiveOneNotification() throws {
+    var off = AlertNotifications()
+    off.enabled = false
+    let home = Place(name: "Дім", alertUID: 926, queueId: q)
+    let office = Place(name: "Офіс", alertUID: 926, queueId: q)
+    let quiet = Place(name: "Дача", alertUID: 926, alertNotifications: off)
+    // One alert target for the city: one check and one notification.
+    let targets = AlertTarget.from([home, office, quiet])
+    #expect(targets.count == 1)
+    #expect(targets[0].notifications.notifyAlert)
+    // Only the location with the switch off: no alert notifications.
+    #expect(AlertTarget.from([quiet])[0].notifications.isSilent)
+
+    // One subscription for the queue: scheduled notifications do not repeat.
+    let watches = QueueWatch.merge([home, office].compactMap(\.queueWatch))
+    #expect(watches.count == 1)
+    let pattern = String(repeating: ".", count: 16) + "xxxx" + String(repeating: ".", count: 28)
+    let snap = Snapshot(fetchedAt: kyiv(6, 0), queues: [], days: [day(kyiv(0, 0), queue: q, pattern)])
+    let one = NotificationPlanner.plan(snapshot: snap, watches: [home.queueWatch!], now: kyiv(6, 0))
+    let both = NotificationPlanner.plan(snapshot: snap, watches: watches, now: kyiv(6, 0))
+    #expect(!one.isEmpty)
+    #expect(both.count == one.count)
+
+    // Outage main switch off in one location: the other location still gets notifications.
+    var mutedOffice = office
+    mutedOffice.outageNotifications.enabled = false
+    #expect(!QueueWatch.merge([home, mutedOffice].compactMap(\.queueWatch))[0].notifications.isSilent)
+    #expect(QueueWatch.merge([mutedOffice].compactMap(\.queueWatch))[0].notifications.isSilent)
+}
 }

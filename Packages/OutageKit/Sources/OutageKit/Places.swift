@@ -2,6 +2,8 @@ import Foundation
 
 /// Air raid alert notifications for a location.
 public struct AlertNotifications: Codable, Hashable, Sendable {
+    /// The main switch: "Get air raid alert notifications". Off: no notifications, the other values stay.
+    public var enabled = true
     /// Alert start and level increase (yellow → red).
     public var notifyAlert = true
     public var notifyAllClear = true
@@ -14,13 +16,27 @@ public struct AlertNotifications: Codable, Hashable, Sendable {
         self.notifyPotential = notifyPotential
     }
 
-    public var isSilent: Bool { !(notifyAlert || notifyAllClear || notifyPotential) }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = (try? c.decode(Bool.self, forKey: .enabled)) ?? true
+        notifyAlert = (try? c.decode(Bool.self, forKey: .notifyAlert)) ?? true
+        notifyAllClear = (try? c.decode(Bool.self, forKey: .notifyAllClear)) ?? true
+        notifyPotential = (try? c.decode(Bool.self, forKey: .notifyPotential)) ?? true
+    }
+
+    public var isSilent: Bool { !enabled || !(notifyAlert || notifyAllClear || notifyPotential) }
+
+    /// The settings that apply: if the main switch is off, all notification types are off.
+    public var effective: AlertNotifications {
+        enabled ? self : AlertNotifications(notifyAlert: false, notifyAllClear: false, notifyPotential: false)
+    }
 
     /// On if it is on in one or more locations.
     func union(_ other: AlertNotifications) -> AlertNotifications {
-        AlertNotifications(notifyAlert: notifyAlert || other.notifyAlert,
-                           notifyAllClear: notifyAllClear || other.notifyAllClear,
-                           notifyPotential: notifyPotential || other.notifyPotential)
+        let a = effective, b = other.effective
+        return AlertNotifications(notifyAlert: a.notifyAlert || b.notifyAlert,
+                                  notifyAllClear: a.notifyAllClear || b.notifyAllClear,
+                                  notifyPotential: a.notifyPotential || b.notifyPotential)
     }
 }
 
@@ -96,7 +112,7 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
 
     /// The queue subscription for outage notifications (only if a group is selected).
     public var queueWatch: QueueWatch? {
-        queueId.map { QueueWatch(queueId: $0, notifications: outageNotifications, gavQueueId: gavQueueId, sgavQueueId: sgavQueueId) }
+        queueId.map { QueueWatch(queueId: $0, notifications: outageNotifications.effective, gavQueueId: gavQueueId, sgavQueueId: sgavQueueId) }
     }
 
     public var emergencyQueueIds: [Int] { [gavQueueId, sgavQueueId].compactMap { $0 } }
@@ -118,7 +134,7 @@ public struct AlertTarget: Hashable, Sendable {
                 byUID[uid] = AlertTarget(uid: uid, name: t.name, notifications: t.notifications.union(p.alertNotifications))
             } else {
                 order.append(uid)
-                byUID[uid] = AlertTarget(uid: uid, name: p.name, notifications: p.alertNotifications)
+                byUID[uid] = AlertTarget(uid: uid, name: p.name, notifications: p.alertNotifications.effective)
             }
         }
         return order.compactMap { byUID[$0] }
