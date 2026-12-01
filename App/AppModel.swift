@@ -63,6 +63,7 @@ final class AppModel: ObservableObject {
     }
 
     func start() {
+        updateLoginItemPath()
         enableLaunchAtLoginOnFirstRun()
 
         let s = NSBackgroundActivityScheduler(identifier: "\(appBundleID).refresh")
@@ -261,6 +262,20 @@ final class AppModel: ObservableObject {
         let key = "didRegisterLoginItem"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
+        setLaunchAtLogin(true)
+    }
+
+    /// The login item keeps the path of the app. If the app moved (for example, the file name changed
+    /// from OutageWidgets.app), register the login item again for the new path.
+    private func updateLoginItemPath() {
+        let key = "loginItemPath"
+        let path = Bundle.main.bundlePath
+        defer { UserDefaults.standard.set(path, forKey: key) }
+        // No saved path: a version before this change. Register again one time.
+        guard UserDefaults.standard.string(forKey: key) != path,
+              SMAppService.mainApp.status == .enabled else { return }
+        log.notice("App moved: register the login item again")
+        try? SMAppService.mainApp.unregister()
         setLaunchAtLogin(true)
     }
 

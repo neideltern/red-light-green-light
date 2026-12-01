@@ -6,6 +6,7 @@ The version number is `MARKETING_VERSION` in `project.yml`.
 ## [Unreleased]
 
 ### Fixed
+- The app shows its name "Red Light, Green Light" in Finder, Spotlight, Login Items and Activity Monitor. Before, it showed "OutageWidgets". The file is now "Red Light, Green Light.app". The app moves the login item to the new path automatically.
 - The app starts in the background without a window at login. Before, the window opened when macOS started the app again after a restart.
 
 ## [0.1.0] - 2026-12-01
