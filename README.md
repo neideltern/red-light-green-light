@@ -70,7 +70,7 @@ If you build in Xcode, load `.env` first (`set -a; . ./.env; set +a; xcodegen ge
 
 ## First start
 
-1. Start `OutageWidgets.app`. The window opens.
+1. Start "Red Light, Green Light" from /Applications. The window opens.
 2. Permit notifications (or go to "System Settings → Notifications → Red Light, Green Light").
 3. On the "Locations" tab, click "Add Location". Set the city, group, GAV / SGAV and notifications. To find your queue, enter your address on [off.energy.mk.ua](https://off.energy.mk.ua/).
 4. On the "Data sources" tab, paste the alerts.in.ua token ([get a token](https://alerts.in.ua/api-request)).

@@ -22,7 +22,7 @@ Date: 2026-11-29. Environment: macOS 27.2, Xcode 27.2.
 ### Recommended architecture
 
 ```
-OutageWidgets.app  (agent: LSUIElement, no Dock icon, no menu bar)
+Red Light, Green Light.app  (agent: LSUIElement, no Dock icon, no menu bar)
 ├── Background mode: start at login with SMAppService.mainApp.register()
 │   └── NSBackgroundActivityScheduler (interval 15 min, tolerance ~5 min)
 │       1. GET /api/v2/schedule/active (+ /outage-queue/by-type/{1,2,3})
