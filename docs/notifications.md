@@ -9,7 +9,7 @@ The examples below show the English texts. The app also has a Ukrainian localiza
 You set the locations on the "Locations" tab of the app window. A location has these items:
 
 - A name.
-- A city for alerts: a hromada from the alerts.in.ua table. You select it manually or from geolocation.
+- A city for alerts: a hromada from the alerts.in.ua table. You select it manually (oblast → hromada).
 - A GPV group, a GAV queue and an SGAV queue.
 - Outage notifications: each type separately, the summary time, and the warning lead time (10 / 15 / 30 / 60 min).
 - Alert notifications: alert, all clear, possible alert.

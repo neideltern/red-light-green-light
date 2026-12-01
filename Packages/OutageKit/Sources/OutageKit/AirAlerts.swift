@@ -140,33 +140,6 @@ public struct AlertLocations: Sendable {
         return r
     }
 
-    /// The most accurate location for a geocoding result (names in Ukrainian).
-    /// - oblast: `administrativeArea` ("Миколаївська область")
-    /// - city hromada: `locality` ("Миколаїв") → "м. Миколаїв та …"
-    /// - raion: `subAdministrativeArea` ("Миколаївський район")
-    public func match(oblast: String?, locality: String?, raion: String?) -> AlertLocation? {
-        let n = Self.normalize
-        // Kyiv and Sevastopol: the geocoder gives them as a city without an oblast.
-        if let locality, let city = all.first(where: { $0.type == .city && n($0.shortName) == n("м. \(locality)") }) {
-            return city
-        }
-        guard let oblastName = oblast,
-              let oblastLoc = all.first(where: { $0.type == .oblast && n($0.name) == n(oblastName) })
-        else { return nil }
-        let inOblast = { (l: AlertLocation) in self.chain(l.uid).last?.uid == oblastLoc.uid }
-
-        if let locality {
-            let prefix = n("м. \(locality) та ")
-            if let city = all.first(where: { $0.type == .hromada && n($0.name).hasPrefix(prefix) && inOblast($0) }) {
-                return city
-            }
-        }
-        if let raion, let r = all.first(where: { $0.type == .raion && n($0.name) == n(raion) && inOblast($0) }) {
-            return r
-        }
-        return oblastLoc
-    }
-
     static func normalize(_ s: String) -> String {
         s.lowercased()
             .replacingOccurrences(of: "’", with: "'")
@@ -429,8 +402,6 @@ public struct AirAlertSnapshot: Codable, Hashable, Sendable {
 /// Alert settings (without the token: the token is only in the app Keychain).
 public struct AirAlertSettings: Codable, Hashable, Sendable {
     public var locationUID: Int?
-    /// Find the location from geolocation.
-    public var useCurrentLocation = false
     /// Notification about the alert start and a level increase (yellow → red).
     public var notifyAlert = true
     public var notifyAllClear = true
@@ -442,7 +413,6 @@ public struct AirAlertSettings: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         locationUID = try? c.decode(Int.self, forKey: .locationUID)
-        useCurrentLocation = (try? c.decode(Bool.self, forKey: .useCurrentLocation)) ?? false
         notifyAlert = (try? c.decode(Bool.self, forKey: .notifyAlert)) ?? true
         notifyAllClear = (try? c.decode(Bool.self, forKey: .notifyAllClear)) ?? true
         notifyPotential = (try? c.decode(Bool.self, forKey: .notifyPotential)) ?? true

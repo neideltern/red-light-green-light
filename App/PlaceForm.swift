@@ -10,39 +10,21 @@ struct PlaceCitySection: View {
     /// The oblast in the "Region" picker. The parent keeps it: the outage sections use it
     /// before a city is selected.
     @Binding var pickedOblast: Int?
-    @EnvironmentObject private var model: AppModel
-    @State private var locating = false
-    @State private var locateError: String?
 
     private let locations = AlertLocations.bundled
 
     var body: some View {
         Section {
-            Toggle(tr("Визначати за геопозицією", "Use my location"), isOn: $place.useCurrentLocation)
-                .onChange(of: place.useCurrentLocation) { _, on in if on { locate() } }
-            if place.useCurrentLocation {
-                LabeledContent(tr("Місто / громада", "City / community")) {
-                    HStack {
-                        if locating || model.locatingPlace == place.id { ProgressView().controlSize(.small) }
-                        cityLabel
-                        Button(tr("Оновити", "Update"), action: locate).disabled(locating)
-                    }
-                }
-                if let locateError {
-                    Label(locateError, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                }
-            } else {
-                Picker(tr("Область", "Region"), selection: oblastSelection) {
-                    Text(tr("Оберіть область", "Choose a region")).tag(Int?.none)
-                    ForEach(sorted(locations.oblasts)) { Text($0.displayName).tag(Int?.some($0.uid)) }
-                }
-                if let oblastUID = oblastSelection.wrappedValue, locations[oblastUID]?.type == .oblast {
-                    Picker(tr("Місто / громада", "City / community"), selection: $place.alertUID) {
-                        Text(tr("Оберіть", "Choose")).tag(Int?.none)
-                        Text(tr("Уся область", "Whole region")).tag(Int?.some(oblastUID))
-                        Divider()
-                        ForEach(sorted(locations.hromadas(inOblast: oblastUID))) { Text($0.displayShortName).tag(Int?.some($0.uid)) }
-                    }
+            Picker(tr("Область", "Region"), selection: oblastSelection) {
+                Text(tr("Оберіть область", "Choose a region")).tag(Int?.none)
+                ForEach(sorted(locations.oblasts)) { Text($0.displayName).tag(Int?.some($0.uid)) }
+            }
+            if let oblastUID = oblastSelection.wrappedValue, locations[oblastUID]?.type == .oblast {
+                Picker(tr("Місто / громада", "City / community"), selection: $place.alertUID) {
+                    Text(tr("Оберіть", "Choose")).tag(Int?.none)
+                    Text(tr("Уся область", "Whole region")).tag(Int?.some(oblastUID))
+                    Divider()
+                    ForEach(sorted(locations.hromadas(inOblast: oblastUID))) { Text($0.displayShortName).tag(Int?.some($0.uid)) }
                 }
             }
         } header: {
@@ -52,34 +34,10 @@ struct PlaceCitySection: View {
         }
     }
 
-    @ViewBuilder private var cityLabel: some View {
-        if let uid = place.alertUID, let loc = locations[uid] {
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(loc.displayShortName)
-                Text(locations.displayContext(of: uid)).font(.caption).foregroundStyle(.secondary)
-            }
-        } else {
-            Text(tr("не визначено", "not determined")).foregroundStyle(.secondary)
-        }
-    }
-
     /// In English, sort by the English names. In Ukrainian, keep the table order (it ignores "м. ").
     private func sorted(_ list: [AlertLocation]) -> [AlertLocation] {
         guard L10n.lang == .en else { return list }
         return list.sorted { $0.displayShortName.localizedStandardCompare($1.displayShortName) == .orderedAscending }
-    }
-
-    private func locate() {
-        locating = true
-        locateError = nil
-        Task {
-            defer { locating = false }
-            do {
-                place.alertUID = try await model.resolveCurrentCity().uid
-            } catch {
-                locateError = error.localizedDescription
-            }
-        }
     }
 
     private var oblastSelection: Binding<Int?> {
@@ -245,7 +203,7 @@ extension Place {
     /// Are outage schedules available for what the form shows now. Before a city is selected,
     /// the oblast in the "Region" picker decides. Schedules exist only for the Mykolaiv oblast.
     func outagesAvailable(pickedOblast: Int?) -> Bool {
-        if !useCurrentLocation, alertUID == nil, let pickedOblast {
+        if alertUID == nil, let pickedOblast {
             return pickedOblast == Place.outageOblastUID
         }
         return supportsOutages(.bundled)

@@ -22,4 +22,4 @@ When you complete a task, mark it `[x]` and add it to [CHANGELOG.md](CHANGELOG.m
 - [x] The app opens a window when the system starts. It must start in the background without a window.
 - [ ] The UI breaks when you change the time format.
 - [x] The app still shows the old app name.
-- [ ] Some static texts are only in Ukrainian and have no English localization: widget gallery names and descriptions, "Edit Widget" parameter titles, the location permission text, Debug test scenario names.
+- [ ] Some static texts are only in Ukrainian and have no English localization: widget gallery names and descriptions, "Edit Widget" parameter titles, Debug test scenario names.

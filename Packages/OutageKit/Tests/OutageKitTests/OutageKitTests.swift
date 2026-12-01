@@ -345,15 +345,6 @@ init() { L10n.preferences = Preferences(language: .uk, timeFormat: .h24) }
     #expect(r.first?.uid == 926)
 }
 
-@Test func matchesGeocoderNames() {
-    let l = AlertLocations.bundled
-    #expect(l.match(oblast: "Миколаївська область", locality: "Миколаїв", raion: nil)?.uid == 926)
-    #expect(l.match(oblast: "Миколаївська область", locality: "Неіснуюче", raion: "Миколаївський район")?.uid == 98)
-    #expect(l.match(oblast: "Миколаївська область", locality: nil, raion: nil)?.uid == 17)
-    #expect(l.match(oblast: nil, locality: "Київ", raion: nil)?.uid == 31)
-    #expect(l.match(oblast: "Mykolaiv Oblast", locality: "Mykolaiv", raion: nil) == nil)
-}
-
 @Test func alertStatusUsesWholeChain() throws {
     let json = #"""
     {"alerts":[
