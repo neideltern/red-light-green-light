@@ -365,6 +365,11 @@ public struct AirAlertStatus: Codable, Hashable, Sendable {
     /// An alert applies to the location if it is declared for the location, its raion or its oblast
     /// (alerts are declared for an oblast, raion or hromada). Exception: cities with separate alerts.
     /// Alerts in other parts of the same oblast give a "possible" alert.
+    /// The area name of an alert in the current language. If the area is not in the table: the API title.
+    static func title(_ alert: AirAlertDTO, _ locations: AlertLocations) -> String? {
+        locations.tableUID(for: alert).flatMap { locations[$0]?.displayShortName } ?? alert.locationTitle
+    }
+
     public static func compute(alerts: [AirAlertDTO], locationUID: Int, locations: AlertLocations) -> AirAlertStatus {
         let scope = Set(locations.alertScope(locationUID).map(\.uid))
         let active = alerts.filter { $0.finishedAt == nil && ($0.alertType ?? "air_raid") == "air_raid" }
@@ -375,7 +380,7 @@ public struct AirAlertStatus: Codable, Hashable, Sendable {
             status = AirAlertStatus(
                 level: relevant.map { AirAlertLevel(api: $0.alertLevel) }.max() ?? .yellow,
                 startedAt: relevant.compactMap(\.startedAt).min(),
-                declaredFor: relevant.compactMap(\.locationTitle),
+                declaredFor: relevant.compactMap { Self.title($0, locations) },
                 threats: relevant.flatMap { $0.threats ?? [] }
             )
         }
@@ -387,7 +392,7 @@ public struct AirAlertStatus: Codable, Hashable, Sendable {
                 return oblast == region
             }
             status.nearbyLevel = nearby.map { AirAlertLevel(api: $0.alertLevel) }.max() ?? .none
-            status.nearbyFor = nearby.compactMap(\.locationTitle)
+            status.nearbyFor = nearby.compactMap { Self.title($0, locations) }
         }
         return status
     }

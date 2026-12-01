@@ -76,6 +76,14 @@ public enum L10n {
         }
     }
 
+    /// The locale for date and time controls: the app language and the app time format.
+    public static var locale: Locale {
+        var c = Locale.Components(languageCode: lang == .en ? .english : .ukrainian,
+                                  languageRegion: lang == .en ? .unitedStates : .ukraine)
+        c.hourCycle = uses24h ? .zeroToTwentyThree : .oneToTwelve
+        return Locale(components: c)
+    }
+
     /// The text in the current language.
     public static func t(_ uk: String, _ en: String) -> String { lang == .en ? en : uk }
 }

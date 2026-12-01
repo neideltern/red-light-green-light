@@ -28,7 +28,12 @@ public enum EmergencyEvents {
             case .started(let x): q = x; started = true
             case .ended(let x): q = x; started = false
             }
-            let groups = watches.filter { $0.emergencyQueueIds.contains(q.id) }.map { gpvNames($0.queueId) }
+            // More than one location can have the same queue: show each group one time.
+            var groups: [String] = []
+            for w in watches where w.emergencyQueueIds.contains(q.id) {
+                let name = gpvNames(w.queueId)
+                if !groups.contains(name) { groups.append(name) }
+            }
             let groupText = groups.isEmpty ? "" : tr(" (черга \(groups.joined(separator: ", ")))", " (group \(groups.joined(separator: ", ")))")
             let name = q.displayName   // "ГАВ 3", "СГАВ 1"
             let time = Kyiv.timeString(now)

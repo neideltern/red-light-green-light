@@ -2,6 +2,8 @@ import Foundation
 
 /// Air raid alert notifications for a location.
 public struct AlertNotifications: Codable, Hashable, Sendable {
+    /// The main switch: "Get air raid alert notifications". Off: no notifications, the other values stay.
+    public var enabled = true
     /// Alert start and level increase (yellow → red).
     public var notifyAlert = true
     public var notifyAllClear = true
@@ -14,14 +16,33 @@ public struct AlertNotifications: Codable, Hashable, Sendable {
         self.notifyPotential = notifyPotential
     }
 
-    public var isSilent: Bool { !(notifyAlert || notifyAllClear || notifyPotential) }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = (try? c.decode(Bool.self, forKey: .enabled)) ?? true
+        notifyAlert = (try? c.decode(Bool.self, forKey: .notifyAlert)) ?? true
+        notifyAllClear = (try? c.decode(Bool.self, forKey: .notifyAllClear)) ?? true
+        notifyPotential = (try? c.decode(Bool.self, forKey: .notifyPotential)) ?? true
+    }
+
+    public var isSilent: Bool { !enabled || !(notifyAlert || notifyAllClear || notifyPotential) }
+
+    /// The settings that apply: if the main switch is off, all notification types are off.
+    public var effective: AlertNotifications {
+        enabled ? self : AlertNotifications(notifyAlert: false, notifyAllClear: false, notifyPotential: false)
+    }
 
     /// On if it is on in one or more locations.
     func union(_ other: AlertNotifications) -> AlertNotifications {
-        AlertNotifications(notifyAlert: notifyAlert || other.notifyAlert,
-                           notifyAllClear: notifyAllClear || other.notifyAllClear,
-                           notifyPotential: notifyPotential || other.notifyPotential)
+        let a = effective, b = other.effective
+        return AlertNotifications(notifyAlert: a.notifyAlert || b.notifyAlert,
+                                  notifyAllClear: a.notifyAllClear || b.notifyAllClear,
+                                  notifyPotential: a.notifyPotential || b.notifyPotential)
     }
+}
+
+/// The color of a location in the app (the 12 colors of Reminders).
+public enum PlaceColor: String, Codable, CaseIterable, Sendable {
+    case red, orange, yellow, green, cyan, blue, indigo, pink, purple, brown, gray, rose
 }
 
 /// A user location: the city for alerts, the outage queues of the address and the notification settings.
@@ -30,6 +51,9 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
     public var id: UUID
     /// The name that the user sees ("Home", "Office"). The default is the city name.
     public var name: String
+    /// The SF Symbol of the location in the app.
+    public var symbol: String
+    public var color: PlaceColor
     /// The hromada / city from the alerts.in.ua table.
     public var alertUID: Int?
     /// Update the city from the Mac geolocation (after start and after wake).
@@ -42,12 +66,16 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
     public var outageNotifications: NotificationSettings
     public var alertNotifications: AlertNotifications
 
-    public init(id: UUID = UUID(), name: String = "", alertUID: Int? = nil, useCurrentLocation: Bool = false,
+    public static let defaultSymbol = "house.fill"
+
+    public init(id: UUID = UUID(), name: String = "", symbol: String = Place.defaultSymbol, color: PlaceColor = .blue, alertUID: Int? = nil, useCurrentLocation: Bool = false,
                 queueId: Int? = nil, gavQueueId: Int? = nil, sgavQueueId: Int? = nil,
                 outageNotifications: NotificationSettings = NotificationSettings(),
                 alertNotifications: AlertNotifications = AlertNotifications()) {
         self.id = id
         self.name = name
+        self.symbol = symbol
+        self.color = color
         self.alertUID = alertUID
         self.useCurrentLocation = useCurrentLocation
         self.queueId = queueId
@@ -61,6 +89,9 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
         name = (try? c.decode(String.self, forKey: .name)) ?? ""
+        // Locations from version 0.1.0 have no symbol and color.
+        symbol = (try? c.decode(String.self, forKey: .symbol)) ?? Place.defaultSymbol
+        color = (try? c.decode(PlaceColor.self, forKey: .color)) ?? .blue
         alertUID = try? c.decode(Int.self, forKey: .alertUID)
         useCurrentLocation = (try? c.decode(Bool.self, forKey: .useCurrentLocation)) ?? false
         queueId = try? c.decode(Int.self, forKey: .queueId)
@@ -81,7 +112,7 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
 
     /// The queue subscription for outage notifications (only if a group is selected).
     public var queueWatch: QueueWatch? {
-        queueId.map { QueueWatch(queueId: $0, notifications: outageNotifications, gavQueueId: gavQueueId, sgavQueueId: sgavQueueId) }
+        queueId.map { QueueWatch(queueId: $0, notifications: outageNotifications.effective, gavQueueId: gavQueueId, sgavQueueId: sgavQueueId) }
     }
 
     public var emergencyQueueIds: [Int] { [gavQueueId, sgavQueueId].compactMap { $0 } }
@@ -103,7 +134,7 @@ public struct AlertTarget: Hashable, Sendable {
                 byUID[uid] = AlertTarget(uid: uid, name: t.name, notifications: t.notifications.union(p.alertNotifications))
             } else {
                 order.append(uid)
-                byUID[uid] = AlertTarget(uid: uid, name: p.name, notifications: p.alertNotifications)
+                byUID[uid] = AlertTarget(uid: uid, name: p.name, notifications: p.alertNotifications.effective)
             }
         }
         return order.compactMap { byUID[$0] }
@@ -122,7 +153,7 @@ public enum PlaceMigration {
         guard let alerts, let uid = alerts.locationUID else { return places }
         let note = AlertNotifications(notifyAlert: alerts.notifyAlert, notifyAllClear: alerts.notifyAllClear,
                                       notifyPotential: alerts.notifyPotential)
-        let cityName = locations[uid]?.shortName ?? tr("Місто", "City")
+        let cityName = locations[uid]?.displayShortName ?? tr("Місто", "City")
         if !places.isEmpty, locations.oblast(of: uid)?.uid == Place.outageOblastUID {
             places[0].alertUID = uid
             places[0].useCurrentLocation = alerts.useCurrentLocation

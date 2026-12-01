@@ -5,8 +5,19 @@ The version number is `MARKETING_VERSION` in `project.yml`.
 
 ## [Unreleased]
 
+### Changed
+- New app window, as in Passwords: a sidebar with location tiles (icon, color, name, current status) and a "Settings" group (General, Data Sources). The "+" button in the sidebar toolbar adds a location.
+- A location has an icon and a color. The "New Location" sheet follows "New List" in Reminders.
+- The location settings save automatically.
+- General settings: Open at Login, Language and Time Format as menus, Quit.
+- In English, the app shows English names of oblasts, raions and cities (official names of oblasts, national transliteration for the others).
+- Date and time controls use the app language and time format, not the system locale.
+- Each location has a main switch for schedule notifications and a main switch for alert notifications.
+- The Dock icon shows while the window is open. When you close the window, the app goes back to the background without a Dock icon.
+
 ### Fixed
 - The app shows its name "Red Light, Green Light" in Finder, Spotlight, Login Items and Activity Monitor. Before, it showed "OutageWidgets". The file is now "Red Light, Green Light.app". The app moves the login item to the new path automatically.
+- Two locations with the same outage group got the scheduled notifications (summary, warnings) two times. Now locations with the same group or the same city get each notification one time.
 - The app starts in the background without a window at login. Before, the window opened when macOS started the app again after a restart.
 
 ## [0.1.0] - 2026-12-01

@@ -2,6 +2,8 @@ import Foundation
 
 /// The notifications to send for one queue.
 public struct NotificationSettings: Codable, Hashable, Sendable {
+    /// The main switch: "Get outage schedule notifications". Off: no notifications, the other values stay.
+    public var enabled = true
     public var dailySummary = true
     public var summaryHour = 7
     public var summaryMinute = 0
@@ -20,6 +22,7 @@ public struct NotificationSettings: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = NotificationSettings()
+        enabled = (try? c.decode(Bool.self, forKey: .enabled)) ?? d.enabled
         dailySummary = (try? c.decode(Bool.self, forKey: .dailySummary)) ?? d.dailySummary
         summaryHour = (try? c.decode(Int.self, forKey: .summaryHour)) ?? d.summaryHour
         summaryMinute = (try? c.decode(Int.self, forKey: .summaryMinute)) ?? d.summaryMinute
@@ -34,7 +37,22 @@ public struct NotificationSettings: Codable, Hashable, Sendable {
 
     /// Send nothing.
     public var isSilent: Bool {
-        !(dailySummary || scheduleChanged || dayAdded || upcomingOff || upcomingOn || cancelled || emergency)
+        !enabled || !(dailySummary || scheduleChanged || dayAdded || upcomingOff || upcomingOn || cancelled || emergency)
+    }
+
+    /// The settings that apply: if the main switch is off, all notification types are off.
+    public var effective: NotificationSettings {
+        guard !enabled else { return self }
+        var n = self
+        n.dailySummary = false
+        n.scheduleChanged = false
+        n.dayAdded = false
+        n.upcomingOff = false
+        n.upcomingOn = false
+        n.cancelled = false
+        n.emergency = false
+        n.enabled = true
+        return n
     }
 }
 
@@ -70,7 +88,7 @@ public struct QueueWatch: Codable, Hashable, Sendable, Identifiable {
                 order.append(w.queueId)
                 continue
             }
-            let a = merged.notifications, b = w.notifications
+            let a = merged.notifications.effective, b = w.notifications.effective
             var n = NotificationSettings()
             n.dailySummary = a.dailySummary || b.dailySummary
             let summaries = [a, b].filter(\.dailySummary)
