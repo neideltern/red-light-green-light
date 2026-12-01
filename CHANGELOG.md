@@ -1,0 +1,40 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
+The version number is `MARKETING_VERSION` in `project.yml`.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+The first version in git.
+
+### Power outages (off.energy.mk.ua)
+- Outage schedule for a GPV group. The app updates it each 15 min and after the Mac wakes.
+- Small, medium and large widgets. Medium has the new design from Figma: the current status, "Up next", a day strip of 48 slots. The background is one opaque gradient for the light and dark themes.
+- Large widget: day statistics (no power, power on, longest outage).
+- GAV and SGAV: notifications when they start and end. The app checks them each minute.
+- Notifications about schedule changes and about outages that start soon.
+
+### Air raid alerts (alerts.in.ua)
+- Alert level for the city (yellow / red), possible alert in the oblast, all clear.
+- Notifications about an alert, a level increase, the all clear and a possible alert. The text does not give the threat type: the level already shows it.
+- Alert widget (current design). The new design "Air alert · Medium · v2" is in Figma. It is not in the code yet.
+- Alert statistics for the day from the API history.
+- The API token is only in the Keychain. The window does not show it.
+- The app checks the alerts a maximum of one time each minute, and the history each 15 min.
+
+### Locations
+- A location has a city (manual or from geolocation), a GPV group, a GAV queue, an SGAV queue, outage notifications and alert notifications.
+- A widget only selects a location.
+- The app moves the old settings (queue subscriptions and the alert city) into locations automatically.
+
+### Settings
+- Language: Ukrainian, English, system (if not Ukrainian or English: Ukrainian).
+- Time format: 24-hour, 12-hour, system (if not known: 24-hour).
+
+### Build
+- `scripts/build.sh`: the build number is the time of the last file change. `--install` registers the app again and restarts `chronod`. This prevents a skeleton widget.
+
+[Unreleased]: https://github.com/neideltern/red-light-green-light/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/neideltern/red-light-green-light/releases/tag/v0.1.0
