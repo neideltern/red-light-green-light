@@ -3,24 +3,91 @@ import SwiftUI
 
 // MARK: - Location detail
 
-/// The settings of one location. The changes save automatically, as in System Settings.
+/// One location. It shows the overview (the same data as the widgets). "Edit" in the header opens
+/// the settings; "Done" saves them, "Cancel" discards them, as in Contacts and Passwords.
 struct PlaceDetailView: View {
     @EnvironmentObject private var model: AppModel
+    let placeID: UUID
+    @State private var editing = false
     @State private var draft: Place
-    /// The last value that this view saved or received from the model.
-    @State private var saved: Place
-    @State private var showAppearance = false
     @State private var pickedOblast: Int?
+    @State private var showAppearance = false
     @State private var confirmDelete = false
 
     init(place: Place) {
+        placeID = place.id
         _draft = State(initialValue: place)
-        _saved = State(initialValue: place)
     }
 
-    private var stored: Place? { model.places.first { $0.id == draft.id } }
+    private var stored: Place? { model.places.first { $0.id == placeID } }
 
     var body: some View {
+        Group {
+            if editing {
+                editForm
+            } else {
+                PlaceOverview(place: stored ?? draft)
+            }
+        }
+        .navigationTitle(title)
+        .toolbar { toolbar }
+        .confirmationDialog(tr("Видалити локацію «\(stored?.name ?? draft.name)»?", "Delete location “\(stored?.name ?? draft.name)”?"), isPresented: $confirmDelete) {
+            Button(tr("Видалити", "Delete"), role: .destructive) { model.delete(placeID) }
+        } message: {
+            Text(tr("Віджети з цією локацією попросять обрати іншу.", "Widgets that show this location will ask you to select a different one."))
+        }
+    }
+
+    private var title: String {
+        let p = editing ? draft : (stored ?? draft)
+        return p.name.isEmpty ? p.defaultName(model.snapshot) : p.name
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if editing {
+            ToolbarItem(placement: .destructiveAction) {
+                Button(role: .destructive) { confirmDelete = true } label: {
+                    Label(tr("Видалити локацію", "Delete Location"), systemImage: "trash")
+                }
+                .help(tr("Видалити локацію", "Delete Location"))
+            }
+            ToolbarItem(placement: .cancellationAction) {
+                Button(tr("Скасувати", "Cancel"), action: cancel)
+                    .keyboardShortcut(.cancelAction)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(tr("Готово", "Done"), action: done)
+                    .keyboardShortcut(.defaultAction)
+            }
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                Button(tr("Змінити", "Edit"), action: edit)
+                    .help(tr("Змінити налаштування локації", "Edit the location settings"))
+            }
+        }
+    }
+
+    private func edit() {
+        // Start from the saved location: geolocation can change the city while the overview is open.
+        draft = stored ?? draft
+        pickedOblast = nil
+        editing = true
+    }
+
+    private func cancel() {
+        draft = stored ?? draft
+        editing = false
+    }
+
+    private func done() {
+        var p = draft.withoutHiddenQueues(pickedOblast: pickedOblast)
+        p.name = p.name.trimmingCharacters(in: .whitespaces)
+        if p.name.isEmpty { p.name = p.defaultName(model.snapshot) }
+        if p != stored { model.save(p) }
+        editing = false
+    }
+
+    private var editForm: some View {
         Form {
             Section {
                 HStack(spacing: 14) {
@@ -42,13 +109,13 @@ struct PlaceDetailView: View {
                         .textFieldStyle(.plain)
                         .multilineTextAlignment(.leading)
                         .font(.title2.weight(.semibold))
-                        Text(summary).font(.callout).foregroundStyle(.secondary)
+                        Text(draft.withoutHiddenQueues(pickedOblast: pickedOblast).summary(model.snapshot))
+                            .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
             }
 
-            PlaceStatusSection(place: draft)
             PlaceCitySection(place: $draft, pickedOblast: $pickedOblast)
             PlaceOutageSection(place: $draft, pickedOblast: pickedOblast)
             PlaceOutageNotificationsSection(place: $draft, pickedOblast: pickedOblast)
@@ -60,91 +127,6 @@ struct PlaceDetailView: View {
             }
         }
         .formStyle(.grouped)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(role: .destructive) { confirmDelete = true } label: {
-                    Label(tr("Видалити локацію", "Delete Location"), systemImage: "trash")
-                }
-                .help(tr("Видалити локацію", "Delete Location"))
-            }
-        }
-        .navigationTitle(draft.name.isEmpty ? draft.defaultName(model.snapshot) : draft.name)
-        .confirmationDialog(tr("Видалити локацію «\(saved.name)»?", "Delete location “\(saved.name)”?"), isPresented: $confirmDelete) {
-            Button(tr("Видалити", "Delete"), role: .destructive) { model.delete(draft.id) }
-        } message: {
-            Text(tr("Віджети з цією локацією попросять обрати іншу.", "Widgets that show this location will ask you to select a different one."))
-        }
-        // The model changed the location (for example, geolocation found a new city): show the change.
-        .onChange(of: stored) { _, new in
-            if let new, new != saved {
-                saved = new
-                draft = new
-            }
-        }
-        // Save after a short pause, so that each key press in the name does not save.
-        .task(id: draft) {
-            guard draft != saved else { return }
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            var p = draft.withoutHiddenQueues(pickedOblast: pickedOblast)
-            p.name = p.name.trimmingCharacters(in: .whitespaces)
-            if p.name.isEmpty { p.name = p.defaultName(model.snapshot) }
-            model.save(p)
-            saved = stored ?? p
-        }
-    }
-
-    private var summary: String {
-        // The same data that the form shows (no hidden queues).
-        let draft = draft.withoutHiddenQueues(pickedOblast: pickedOblast)
-        var parts: [String] = []
-        if let uid = draft.alertUID, let loc = AlertLocations.bundled[uid] { parts.append(loc.displayShortName) }
-        if let q = draft.queueId { parts.append(tr("Група", "Group") + " " + (model.snapshot?.queueName(q) ?? "#\(q)")) }
-        for id in draft.emergencyQueueIds {
-            if let q = model.snapshot?.queue(id: id) { parts.append(q.displayName) }
-        }
-        return parts.isEmpty ? tr("Оберіть місто або групу відключень", "Select a city or an outage group") : parts.joined(separator: " · ")
-    }
-}
-
-/// The current status of the location: alert and emergency outages.
-private struct PlaceStatusSection: View {
-    let place: Place
-    @EnvironmentObject private var model: AppModel
-    @EnvironmentObject private var alerts: AirAlertsModel
-
-    var body: some View {
-        let snap = place.alertUID.flatMap { alerts.snapshots[$0] }
-        let emergency = place.emergencyQueueIds.compactMap { model.snapshot?.queue(id: $0) }.filter(\.enabled)
-        if snap != nil || !emergency.isEmpty {
-            Section(tr("Зараз", "Now")) {
-                if let snap {
-                    let level = snap.status.level
-                    LabeledContent(tr("Повітряна тривога", "Air raid alert")) {
-                        Label(levelText(snap.status), systemImage: level == .none ? "checkmark.shield.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(level == .red ? .red : level == .yellow ? .orange : snap.status.isPotential ? .secondary : .green)
-                    }
-                    if let started = snap.status.startedAt {
-                        LabeledContent(tr("Триває", "Lasts")) {
-                            Text(tr("з \(Kyiv.timeString(started)) · ", "since \(Kyiv.timeString(started)) · ")) + Text(started, style: .relative)
-                        }
-                    }
-                }
-                ForEach(emergency) { q in
-                    LabeledContent(q.displayName) {
-                        Label(tr("Застосовано", "Applied"), systemImage: "bolt.slash.fill").foregroundStyle(.red)
-                    }
-                }
-            }
-        }
-    }
-
-    private func levelText(_ s: AirAlertStatus) -> String {
-        switch s.level {
-        case .red: tr("Червоний", "Red")
-        case .yellow: tr("Жовтий", "Yellow")
-        case .none: s.isPotential ? tr("Можлива", "Possible") : tr("Немає", "None")
-        }
     }
 }
 

@@ -41,7 +41,8 @@ final class AirAlertsModel: ObservableObject {
     private var lastHistoryAt: Date?
     private var historyDue = true
     private var pendingHistoryRegions: [Int] = []
-    private var histories: [Int: AirAlertHistory] = [:]
+    /// The alert history for each city (for the statistics in the window and the widget).
+    @Published private(set) var histories: [Int: AirAlertHistory] = [:]
     private var simulatedStart: Date?
     /// The time of the last successful response (for "checked at …").
     private var lastSuccessAt: Date?
