@@ -147,6 +147,9 @@ struct PlaceEditForm: View {
 
 /// The "New Location" sheet: the same form as "Edit", with "Cancel" and "Add".
 struct NewPlaceSheet: View {
+    /// The window content height. The sheet is not higher than the window, so that macOS
+    /// attaches it under the toolbar and the form scrolls inside it.
+    let maxHeight: CGFloat
     let onAdd: (Place) -> Void
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -169,7 +172,8 @@ struct NewPlaceSheet: View {
             }
             .padding(16)
         }
-        .frame(width: 560, height: 760)
+        // 40 pt below the window toolbar and above the window bottom; 680 pt is enough for the full form.
+        .frame(width: 520, height: max(400, min(680, maxHeight - 40)))
     }
 
     private func add() {

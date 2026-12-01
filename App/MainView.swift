@@ -32,6 +32,8 @@ struct MainView: View {
     @Binding var selection: SidebarItem?
     @EnvironmentObject private var model: AppModel
     @State private var addingPlace = false
+    /// The window content height: the "New Location" sheet must fit in the window.
+    @State private var windowHeight: CGFloat = 640
 
     var body: some View {
         NavigationSplitView {
@@ -42,8 +44,15 @@ struct MainView: View {
             // The sidebar stays: it observes the model and shows the new texts itself.
             detail.id(model.preferences)
         }
+        .background {
+            GeometryReader { g in
+                Color.clear
+                    .onAppear { windowHeight = g.size.height }
+                    .onChange(of: g.size.height) { _, h in windowHeight = h }
+            }
+        }
         .sheet(isPresented: $addingPlace) {
-            NewPlaceSheet { place in selection = .place(place.id) }
+            NewPlaceSheet(maxHeight: windowHeight) { place in selection = .place(place.id) }
         }
         // The selected location is deleted: select the first location or the general settings.
         .onChange(of: model.places.map(\.id)) { _, ids in
