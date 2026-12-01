@@ -12,7 +12,7 @@ A native app for macOS 14 and later. It shows widgets on the desktop and in Noti
 - **Outage schedules (Mykolaiv oblast only).** For a city in a different oblast, the schedule notifications are off and the app tells that the schedules do not work there. The app updates the schedule each 15 min (`NSBackgroundActivityScheduler`) and after the Mac wakes.
 - **GAV / SGAV.** The app checks the emergency schedules each minute and sends a notification when they start or end.
 - **Locations.** You make locations in the app: city, GPV group, GAV / SGAV queues and notifications. A widget only selects a location in "Edit Widget".
-- **Air raid alerts.** You select the city in the location (oblast → hromada) or the app finds it from geolocation. The app keeps the API token in the Keychain. The app checks the alerts a maximum of one time each minute.
+- **Air raid alerts.** You select the city in the location (oblast → hromada). The app keeps the API token in the Keychain. The app checks the alerts a maximum of one time each minute.
 - **Alert widget.** Level, start time, length, all clear, possible alert in the oblast. The large widget shows the alert statistics for today (from the API history).
 - **Outage widget.** Small, medium and large sizes. The large widget shows the statistics for today: no power, power on, the longest outage.
 - **Language and time format.** Ukrainian / English / system (if the system language is not Ukrainian or English: Ukrainian). 24-hour / 12-hour / system (if not known: 24-hour). The settings apply to the window, the widgets and the notifications (`L10n` in OutageKit).

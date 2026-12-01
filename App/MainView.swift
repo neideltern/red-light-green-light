@@ -204,9 +204,6 @@ private struct PlaceTile: View {
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(Color.red))
                     .help(tr("Застосовано ГАВ / СГАВ", "GAV / SGAV applied"))
             }
-            if model.locatingPlace == place.id {
-                ProgressView().controlSize(.mini)
-            }
         }
         .font(.system(size: 12, weight: .semibold))
     }

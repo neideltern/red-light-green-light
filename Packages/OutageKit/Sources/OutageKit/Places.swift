@@ -56,8 +56,6 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
     public var color: PlaceColor
     /// The hromada / city from the alerts.in.ua table.
     public var alertUID: Int?
-    /// Update the city from the Mac geolocation (after start and after wake).
-    public var useCurrentLocation: Bool
     /// The GPV queue (outage group).
     public var queueId: Int?
     /// The GAV and SGAV queues of the address.
@@ -68,7 +66,7 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
 
     public static let defaultSymbol = "house.fill"
 
-    public init(id: UUID = UUID(), name: String = "", symbol: String = Place.defaultSymbol, color: PlaceColor = .blue, alertUID: Int? = nil, useCurrentLocation: Bool = false,
+    public init(id: UUID = UUID(), name: String = "", symbol: String = Place.defaultSymbol, color: PlaceColor = .blue, alertUID: Int? = nil,
                 queueId: Int? = nil, gavQueueId: Int? = nil, sgavQueueId: Int? = nil,
                 outageNotifications: NotificationSettings = NotificationSettings(),
                 alertNotifications: AlertNotifications = AlertNotifications()) {
@@ -77,7 +75,6 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
         self.symbol = symbol
         self.color = color
         self.alertUID = alertUID
-        self.useCurrentLocation = useCurrentLocation
         self.queueId = queueId
         self.gavQueueId = gavQueueId
         self.sgavQueueId = sgavQueueId
@@ -93,7 +90,6 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
         symbol = (try? c.decode(String.self, forKey: .symbol)) ?? Place.defaultSymbol
         color = (try? c.decode(PlaceColor.self, forKey: .color)) ?? .blue
         alertUID = try? c.decode(Int.self, forKey: .alertUID)
-        useCurrentLocation = (try? c.decode(Bool.self, forKey: .useCurrentLocation)) ?? false
         queueId = try? c.decode(Int.self, forKey: .queueId)
         gavQueueId = try? c.decode(Int.self, forKey: .gavQueueId)
         sgavQueueId = try? c.decode(Int.self, forKey: .sgavQueueId)
@@ -156,11 +152,10 @@ public enum PlaceMigration {
         let cityName = locations[uid]?.displayShortName ?? tr("Місто", "City")
         if !places.isEmpty, locations.oblast(of: uid)?.uid == Place.outageOblastUID {
             places[0].alertUID = uid
-            places[0].useCurrentLocation = alerts.useCurrentLocation
             places[0].alertNotifications = note
             places[0].name = cityName
         } else {
-            places.append(Place(name: cityName, alertUID: uid, useCurrentLocation: alerts.useCurrentLocation,
+            places.append(Place(name: cityName, alertUID: uid,
                                 alertNotifications: note))
         }
         return places

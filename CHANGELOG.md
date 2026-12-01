@@ -5,9 +5,12 @@ The version number is `MARKETING_VERSION` in `project.yml`.
 
 ## [Unreleased]
 
+### Removed
+- "Use my location": the app does not find the city from the Mac location and does not ask for location access. You select the city manually. Locations that used it keep their last city.
+
 ### Changed
 - New app window, as in Passwords: a sidebar with location tiles (icon, color, name, current status) and a "Settings" group (General, Data Sources). The "+" button in the sidebar toolbar adds a location.
-- A location has an icon and a color. The "New Location" sheet follows "New List" in Reminders.
+- A location has an icon and a color. The "New Location" sheet has the same form as "Edit".
 - A location opens as an overview with the same data as the widgets: the alert level, start and length, the all clear, today's alerts; the power state now, up next, the day strips for today and tomorrow, today's statistics, GAV / SGAV. To change the settings, click "Edit" in the header, then "Done" or "Cancel".
 - General settings: Open at Login, Language and Time Format as menus, Quit.
 - In English, the app shows English names of oblasts, raions and cities (official names of oblasts, national transliteration for the others).

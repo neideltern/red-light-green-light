@@ -14,7 +14,6 @@ let log = Logger(subsystem: appBundleID, category: "app")
 final class AppModel: ObservableObject {
     /// Locations: city, outage queues and notifications. Widgets only select a location.
     @Published private(set) var places: [Place]
-    @Published private(set) var locatingPlace: UUID?
     /// Language and time format (shared with the widget).
     @Published private(set) var preferences: Preferences
     /// Called after each change of the locations (the alerts model makes the city list again).
@@ -45,7 +44,6 @@ final class AppModel: ObservableObject {
     private var emergencyTimer: Timer?
     private var observers: [NSObjectProtocol] = []
 
-    private let resolver = LocationResolver()
 
     init() {
         let store = SharedStore.shared()
@@ -95,13 +93,11 @@ final class AppModel: ObservableObject {
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                await self?.updateCurrentLocations()
                 await self?.refresh()
             }
         })
 
         Task {
-            await updateCurrentLocations()
             await notifications.requestAuthorization()
             await refresh()
         }
@@ -187,7 +183,6 @@ final class AppModel: ObservableObject {
 
     /// Adds a new location or saves a changed location.
     func save(_ place: Place) {
-        let old = places.first { $0.id == place.id }
         var place = place
         // Schedules exist only for the Mykolaiv oblast. For other cities, we do not save the queues.
         if !place.supportsOutages(.bundled) {
@@ -198,40 +193,10 @@ final class AppModel: ObservableObject {
         updatePlaces { list in
             if let i = list.firstIndex(where: { $0.id == place.id }) { list[i] = place } else { list.append(place) }
         }
-        // Find the city only for a new location or when geolocation is turned on.
-        if place.useCurrentLocation, old?.useCurrentLocation != true { Task { await locate(place.id) } }
     }
 
     func delete(_ id: UUID) {
         updatePlaces { $0.removeAll { $0.id == id } }
-    }
-
-    /// Finds the city for the location from the Mac geolocation. Gives an error to show in the form.
-    @discardableResult
-    func locate(_ id: UUID) async -> String? {
-        locatingPlace = id
-        defer { locatingPlace = nil }
-        do {
-            let found = try await resolver.resolve()
-            updatePlaces { list in
-                guard let i = list.firstIndex(where: { $0.id == id }) else { return }
-                list[i].alertUID = found.uid
-            }
-            return nil
-        } catch {
-            log.error("Locate failed: \(error.localizedDescription, privacy: .public)")
-            return error.localizedDescription
-        }
-    }
-
-    /// Finds the city only for the search in the form (does not save it).
-    func resolveCurrentCity() async throws -> AlertLocation { try await resolver.resolve() }
-
-    /// Updates the cities of the locations that use geolocation (after start and after the Mac wakes).
-    private func updateCurrentLocations() async {
-        for place in places where place.useCurrentLocation {
-            await locate(place.id)
-        }
     }
 
     private func updatePlaces(_ change: (inout [Place]) -> Void) {

@@ -11,7 +11,6 @@ struct PlaceDetailView: View {
     @State private var editing = false
     @State private var draft: Place
     @State private var pickedOblast: Int?
-    @State private var showAppearance = false
     @State private var confirmDelete = false
 
     init(place: Place) {
@@ -68,7 +67,7 @@ struct PlaceDetailView: View {
     }
 
     private func edit() {
-        // Start from the saved location: geolocation can change the city while the overview is open.
+        // Start from the saved location.
         draft = stored ?? draft
         pickedOblast = nil
         editing = true
@@ -88,38 +87,52 @@ struct PlaceDetailView: View {
     }
 
     private var editForm: some View {
+        PlaceEditForm(place: $draft, pickedOblast: $pickedOblast)
+    }
+}
+
+// MARK: - Edit form
+
+/// The settings form of a location. The same form edits a location and makes a new one.
+struct PlaceEditForm: View {
+    @Binding var place: Place
+    @Binding var pickedOblast: Int?
+    @EnvironmentObject private var model: AppModel
+    @State private var showAppearance = false
+
+    var body: some View {
         Form {
             Section {
                 HStack(spacing: 14) {
                     Button { showAppearance = true } label: {
-                        PlaceIcon(symbol: draft.symbol, color: draft.color, size: 52)
+                        PlaceIcon(symbol: place.symbol, color: place.color, size: 52)
                     }
                     .buttonStyle(.plain)
                     .help(tr("Змінити іконку і колір", "Change the icon and color"))
                     .popover(isPresented: $showAppearance, arrowEdge: .bottom) {
-                        PlaceAppearanceEditor(place: $draft, namePrompt: draft.defaultName(model.snapshot))
+                        PlaceAppearanceEditor(place: $place, namePrompt: place.defaultName(model.snapshot), showsName: false)
                             .padding(16)
                             .frame(width: 360)
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        TextField(text: $draft.name, prompt: Text(draft.defaultName(model.snapshot))) {
+                        TextField(text: $place.name, prompt: Text(place.defaultName(model.snapshot))) {
                             Text(tr("Назва", "Name"))
                         }
                         .labelsHidden()
                         .textFieldStyle(.plain)
                         .multilineTextAlignment(.leading)
                         .font(.title2.weight(.semibold))
-                        Text(draft.withoutHiddenQueues(pickedOblast: pickedOblast).summary(model.snapshot))
+                        Text(place.withoutHiddenQueues(pickedOblast: pickedOblast).summary(model.snapshot))
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
             }
 
-            PlaceCitySection(place: $draft, pickedOblast: $pickedOblast)
-            PlaceOutageSection(place: $draft, pickedOblast: pickedOblast)
-            PlaceOutageNotificationsSection(place: $draft, pickedOblast: pickedOblast)
-            PlaceAlertSection(place: $draft)
+            PlaceCitySection(place: $place, pickedOblast: $pickedOblast)
+            PlaceOutageSection(place: $place, pickedOblast: pickedOblast)
+            PlaceOutageNotificationsSection(place: $place, pickedOblast: pickedOblast)
+            PlaceAlertSection(place: $place)
 
             Section {
             } footer: {
@@ -132,7 +145,7 @@ struct PlaceDetailView: View {
 
 // MARK: - New location
 
-/// The "New location" sheet. The layout follows "New List" in Reminders and a new item in Passwords.
+/// The "New Location" sheet: the same form as "Edit", with "Cancel" and "Add".
 struct NewPlaceSheet: View {
     let onAdd: (Place) -> Void
     @EnvironmentObject private var model: AppModel
@@ -143,23 +156,10 @@ struct NewPlaceSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Form {
-                Section {
-                    PlaceAppearanceEditor(place: $place, namePrompt: place.defaultName(model.snapshot))
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
-                PlaceCitySection(place: $place, pickedOblast: $pickedOblast)
-                PlaceOutageSection(place: $place, pickedOblast: pickedOblast)
-                Section {
-                } footer: {
-                    Text(tr("Сповіщення увімкнено. Їх можна змінити в налаштуваннях локації.", "Notifications are on. You can change them in the location settings."))
-                }
-            }
-            .formStyle(.grouped)
-
+            PlaceEditForm(place: $place, pickedOblast: $pickedOblast)
             Divider()
             HStack {
+                Text(tr("Нова локація", "New Location")).font(.headline)
                 Spacer()
                 Button(tr("Скасувати", "Cancel"), role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
@@ -169,7 +169,7 @@ struct NewPlaceSheet: View {
             }
             .padding(16)
         }
-        .frame(width: 460, height: 720)
+        .frame(width: 560, height: 760)
     }
 
     private func add() {

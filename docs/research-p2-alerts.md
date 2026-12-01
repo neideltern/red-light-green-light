@@ -81,7 +81,7 @@ An alert can be declared for a hromada, a raion or the full oblast. Thus, the ci
 
 ### Geolocation
 
-The API has no search by coordinates. The app finds the place with CoreLocation + `CLGeocoder` (Ukrainian locale). Then it finds the match in the UID table: the oblast by name, then the hromada "м. <city> та …". If there is no hromada, the raion by name. The app shows the result to the user. The user can change it manually.
+Removed on 01.12.2026. The app does not use the Mac location: you select the city manually (oblast → hromada). The API has no search by coordinates, and the reverse geocoding gave approximate results. The app does not ask for location access.
 
 ## Checked with real data (29.11.2026, user token)
 

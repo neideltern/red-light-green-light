@@ -53,6 +53,8 @@ struct PlaceIcon: View {
 struct PlaceAppearanceEditor: View {
     @Binding var place: Place
     let namePrompt: String
+    /// The edit form has its own name field: then the popover shows only the icon, colors and symbols.
+    var showsName = true
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
 
@@ -61,13 +63,15 @@ struct PlaceAppearanceEditor: View {
             VStack(spacing: 14) {
                 PlaceIcon(symbol: place.symbol, color: place.color, size: 72)
                     .shadow(color: place.color.color.opacity(0.35), radius: 10, y: 4)
-                TextField(tr("Назва", "Name"), text: $place.name, prompt: Text(namePrompt))
-                    .textFieldStyle(.plain)
-                    .font(.title2.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 8)
-                    .padding(.horizontal, 12)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                if showsName {
+                    TextField(tr("Назва", "Name"), text: $place.name, prompt: Text(namePrompt))
+                        .textFieldStyle(.plain)
+                        .font(.title2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 12)
+                        .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity)

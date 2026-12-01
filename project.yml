@@ -42,7 +42,6 @@ targets:
         LSUIElement: true
         # The shared container of the app and the widget (read by SharedStore).
         AppGroupID: ${DEVELOPMENT_TEAM}.${BUNDLE_ID_PREFIX}.outagewidgets
-        NSLocationUsageDescription: Щоб визначити ваше місто для повітряних тривог.
         CFBundleURLTypes:
           - CFBundleURLName: ${BUNDLE_ID_PREFIX}.OutageWidgets
             CFBundleURLSchemes: [outagewidgets]
@@ -51,7 +50,6 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
-        com.apple.security.personal-information.location: true
         com.apple.security.application-groups:
           - "${DEVELOPMENT_TEAM}.${BUNDLE_ID_PREFIX}.outagewidgets"
     settings:
