@@ -5,6 +5,9 @@ The version number is `MARKETING_VERSION` in `project.yml`.
 
 ## [Unreleased]
 
+### Fixed
+- The app starts in the background without a window at login. Before, the window opened when macOS started the app again after a restart.
+
 ## [0.1.0] - 2026-12-01
 
 The first version in git.

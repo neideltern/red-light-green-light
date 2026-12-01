@@ -23,8 +23,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         let event = NSAppleEventManager.shared().currentAppleEvent
-        launchedAsLoginItem = event?.eventID == AEEventID(kAEOpenApplication)
+        let loginEvent = event?.eventID == AEEventID(kAEOpenApplication)
             && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        launchedAsLoginItem = loginEvent || Self.launchedWithSession
+        log.notice("Launch: login event \(loginEvent), with session \(Self.launchedWithSession)")
+    }
+
+    /// The app started together with the user session.
+    /// The login event is not always available: macOS can start the app again with
+    /// "Reopen windows when logging back in", or start it with SMAppService without the event.
+    /// Thus, the app also compares its start time with the start of the Dock and Finder (they start at login).
+    private static let launchedWithSession: Bool = {
+        let sessionApps = ["com.apple.dock", "com.apple.finder"]
+        // `launchDate` is nil for the Dock and Finder. Thus, read the process start time from the kernel.
+        let starts = NSWorkspace.shared.runningApplications
+            .filter { sessionApps.contains($0.bundleIdentifier ?? "") }
+            .compactMap { processStart($0.processIdentifier) }
+        log.notice("Session start: \(starts.min()?.description ?? "unknown", privacy: .public)")
+        guard let sessionStart = starts.min() else {
+            // No start time: use the system uptime.
+            return ProcessInfo.processInfo.systemUptime < sessionWindow
+        }
+        return Date.now.timeIntervalSince(sessionStart) < sessionWindow
+    }()
+
+    /// The app starts in the background if it starts less than this time after the session start.
+    /// If you start the app manually in this time, click the app icon again to open the window.
+    private static let sessionWindow: TimeInterval = 3 * 60
+
+    /// The start time of a process (`kinfo_proc.kp_proc.p_starttime`).
+    private static func processStart(_ pid: pid_t) -> Date? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        guard sysctl(&mib, u_int(mib.count), &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        let t = info.kp_proc.p_starttime
+        return Date(timeIntervalSince1970: TimeInterval(t.tv_sec) + TimeInterval(t.tv_usec) / 1_000_000)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -32,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         model.onPlacesChange = { [weak self] places in self?.airAlerts.update(places: places) }
         model.start()
         airAlerts.start()
-        log.info("Launched as login item: \(self.launchedAsLoginItem)")
+        log.notice("Launched as login item: \(self.launchedAsLoginItem)")
         // At login, run in the background without a window. When the user starts the app, show the window.
         if !launchedAsLoginItem {
             showSettings()
@@ -60,6 +94,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             w.setContentSize(NSSize(width: 600, height: 820))
             w.isReleasedWhenClosed = false
+            // Do not restore the window at login: the window opens only on a user action.
+            w.isRestorable = false
             w.center()
             window = w
         }
