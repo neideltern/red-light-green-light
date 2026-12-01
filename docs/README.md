@@ -4,6 +4,7 @@
 |---|---|
 | [research-p0-p1.md](research-p0-p1.md) | Technology (WidgetKit, background updates), the off.energy.mk.ua API: queues, schedules, GAV / SGAV |
 | [research-p2-alerts.md](research-p2-alerts.md) | The alerts.in.ua API: endpoints, limits, locations, checks with real data |
+| [research-national-outage-apis.md](research-national-outage-apis.md) | National outage APIs: options and limits. Why the app supports only the Mykolaiv oblast |
 | [notifications.md](notifications.md) | The notifications that the app sends: when and with which text; locations and settings |
 | [widget-design-guidelines.md](widget-design-guidelines.md) | Apple guidelines for widgets and how they apply to this project |
 | [api-samples/](api-samples/) | Response snapshots from off.energy.mk.ua (the same files are the test fixtures) |

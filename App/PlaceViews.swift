@@ -10,6 +10,7 @@ struct PlaceDetailView: View {
     /// The last value that this view saved or received from the model.
     @State private var saved: Place
     @State private var showAppearance = false
+    @State private var pickedOblast: Int?
     @State private var confirmDelete = false
 
     init(place: Place) {
@@ -48,9 +49,9 @@ struct PlaceDetailView: View {
             }
 
             PlaceStatusSection(place: draft)
-            PlaceCitySection(place: $draft)
-            PlaceOutageSection(place: $draft)
-            PlaceOutageNotificationsSection(place: $draft)
+            PlaceCitySection(place: $draft, pickedOblast: $pickedOblast)
+            PlaceOutageSection(place: $draft, pickedOblast: pickedOblast)
+            PlaceOutageNotificationsSection(place: $draft, pickedOblast: pickedOblast)
             PlaceAlertSection(place: $draft)
 
             Section {
@@ -85,7 +86,7 @@ struct PlaceDetailView: View {
             guard draft != saved else { return }
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            var p = draft
+            var p = draft.withoutHiddenQueues(pickedOblast: pickedOblast)
             p.name = p.name.trimmingCharacters(in: .whitespaces)
             if p.name.isEmpty { p.name = p.defaultName(model.snapshot) }
             model.save(p)
@@ -94,6 +95,8 @@ struct PlaceDetailView: View {
     }
 
     private var summary: String {
+        // The same data that the form shows (no hidden queues).
+        let draft = draft.withoutHiddenQueues(pickedOblast: pickedOblast)
         var parts: [String] = []
         if let uid = draft.alertUID, let loc = AlertLocations.bundled[uid] { parts.append(loc.displayShortName) }
         if let q = draft.queueId { parts.append(tr("Група", "Group") + " " + (model.snapshot?.queueName(q) ?? "#\(q)")) }
@@ -153,6 +156,8 @@ struct NewPlaceSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var place = Place(symbol: Place.defaultSymbol, color: .blue)
+    @State private var pickedOblast: Int?
+    private var visible: Place { place.withoutHiddenQueues(pickedOblast: pickedOblast) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -162,8 +167,8 @@ struct NewPlaceSheet: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
-                PlaceCitySection(place: $place)
-                PlaceOutageSection(place: $place)
+                PlaceCitySection(place: $place, pickedOblast: $pickedOblast)
+                PlaceOutageSection(place: $place, pickedOblast: pickedOblast)
                 Section {
                 } footer: {
                     Text(tr("Сповіщення увімкнено. Їх можна змінити в налаштуваннях локації.", "Notifications are on. You can change them in the location settings."))
@@ -178,7 +183,7 @@ struct NewPlaceSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button(tr("Додати", "Add"), action: add)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(place.alertUID == nil && place.queueId == nil)
+                    .disabled(visible.alertUID == nil && visible.queueId == nil)
             }
             .padding(16)
         }
@@ -186,7 +191,7 @@ struct NewPlaceSheet: View {
     }
 
     private func add() {
-        var p = place
+        var p = visible
         p.name = p.name.trimmingCharacters(in: .whitespaces)
         if p.name.isEmpty { p.name = p.defaultName(model.snapshot) }
         model.save(p)

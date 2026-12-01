@@ -7,8 +7,10 @@ import SwiftUI
 
 struct PlaceCitySection: View {
     @Binding var place: Place
+    /// The oblast in the "Region" picker. The parent keeps it: the outage sections use it
+    /// before a city is selected.
+    @Binding var pickedOblast: Int?
     @EnvironmentObject private var model: AppModel
-    @State private var pickedOblast: Int?
     @State private var locating = false
     @State private var locateError: String?
 
@@ -93,35 +95,50 @@ struct PlaceCitySection: View {
     }
 }
 
+// MARK: - Availability
+//
+// One rule for all location sections (as in System Settings):
+// a section is always visible. If a condition is not met, its controls are disabled and show
+// the "off" value, and the section footer gives the reason in one sentence. The app does not
+// replace controls with a message and does not hide a section.
+
+/// The reason why a section is not available. `nil`: the section is available.
+private enum Unavailable {
+    static var oblast: String { tr("Графіки відключень є лише для Миколаївської області.", "Outage schedules exist only for the Mykolaiv oblast.") }
+    static var group: String { tr("Оберіть групу відключень, щоб отримувати сповіщення.", "Select an outage group to get notifications.") }
+    static var city: String { tr("Оберіть місто, щоб отримувати сповіщення про тривоги.", "Select a city to get alert notifications.") }
+}
+
 // MARK: - Outage groups
 
 struct PlaceOutageSection: View {
     @Binding var place: Place
+    let pickedOblast: Int?
     @EnvironmentObject private var model: AppModel
+
+    private var available: Bool { place.outagesAvailable(pickedOblast: pickedOblast) }
 
     var body: some View {
         Section {
-            if place.supportsOutages(.bundled) {
-                Picker(tr("Група відключень (ГПВ)", "Outage group"), selection: $place.queueId) {
-                    Text(tr("Не обрано", "None")).tag(Int?.none)
-                    ForEach(model.snapshot?.gpvQueues ?? []) { Text($0.name).tag(Int?.some($0.id)) }
-                }
-                if place.queueId != nil {
-                    emergencyPicker(tr("Черга ГАВ", "GAV queue"), kind: .gav, selection: $place.gavQueueId)
-                    emergencyPicker(tr("Черга СГАВ", "SGAV queue"), kind: .sgav, selection: $place.sgavQueueId)
-                }
-            } else {
-                Text(tr("Графіки відключень є лише для Миколаївської області (off.energy.mk.ua).", "Outage schedules are only available for Mykolaiv region (off.energy.mk.ua)."))
-                    .foregroundStyle(.secondary)
+            Picker(tr("Група відключень (ГПВ)", "Outage group"), selection: available ? $place.queueId : .constant(nil)) {
+                Text(tr("Не обрано", "None")).tag(Int?.none)
+                ForEach(model.snapshot?.gpvQueues ?? []) { Text($0.name).tag(Int?.some($0.id)) }
+            }
+            .disabled(!available)
+            if available, place.queueId != nil {
+                emergencyPicker(tr("Черга ГАВ", "GAV queue"), kind: .gav, selection: $place.gavQueueId)
+                emergencyPicker(tr("Черга СГАВ", "SGAV queue"), kind: .sgav, selection: $place.sgavQueueId)
             }
         } header: {
             Text(tr("Відключення світла", "Power outages"))
         } footer: {
-            if place.supportsOutages(.bundled) {
+            if available {
                 HStack(spacing: 4) {
                     Text(tr("Групу і черги ГАВ / СГАВ адреси показує сайт.", "The site shows the group and GAV / SGAV queues for your address."))
                     Link("off.energy.mk.ua", destination: URL(string: "https://off.energy.mk.ua/")!)
                 }
+            } else {
+                Text(Unavailable.oblast)
             }
         }
     }
@@ -140,13 +157,20 @@ struct PlaceOutageSection: View {
 
 struct PlaceOutageNotificationsSection: View {
     @Binding var place: Place
+    let pickedOblast: Int?
+
+    private var reason: String? {
+        if !place.outagesAvailable(pickedOblast: pickedOblast) { return Unavailable.oblast }
+        if place.queueId == nil { return Unavailable.group }
+        return nil
+    }
 
     var body: some View {
-        if place.queueId != nil, place.supportsOutages(.bundled) {
-            Section {
-                let n = $place.outageNotifications
-                Toggle(tr("Отримувати сповіщення про графіки", "Get Schedule Notifications"), isOn: n.enabled)
-                if place.outageNotifications.enabled {
+        let n = $place.outageNotifications
+        Section {
+            Toggle(tr("Отримувати сповіщення про графіки", "Get Schedule Notifications"), isOn: reason == nil ? n.enabled : .constant(false))
+                .disabled(reason != nil)
+            if reason == nil, place.outageNotifications.enabled {
                 Toggle(tr("Саммарі на початок дня", "Morning summary"), isOn: n.dailySummary)
                 if place.outageNotifications.dailySummary {
                     DatePicker(tr("Час саммарі", "Summary time"), selection: summaryTime, displayedComponents: .hourAndMinute)
@@ -163,10 +187,11 @@ struct PlaceOutageNotificationsSection: View {
                 Toggle(tr("Відключення скасовано", "Outages cancelled"), isOn: n.cancelled)
                 Toggle(tr("ГАВ / СГАВ: запровадження і скасування", "GAV / SGAV applied and lifted"), isOn: n.emergency)
                     .disabled(place.emergencyQueueIds.isEmpty)
-                }
-            } header: {
-                Text(tr("Сповіщення про відключення", "Outage notifications"))
             }
+        } header: {
+            Text(tr("Сповіщення про відключення", "Outage notifications"))
+        } footer: {
+            if let reason { Text(reason) }
         }
     }
 
@@ -190,18 +215,24 @@ struct PlaceOutageNotificationsSection: View {
 struct PlaceAlertSection: View {
     @Binding var place: Place
 
+    private var reason: String? { place.alertUID == nil ? Unavailable.city : nil }
+
     var body: some View {
-        if place.alertUID != nil {
-            Section {
-                Toggle(tr("Отримувати сповіщення про тривоги", "Get Alert Notifications"), isOn: $place.alertNotifications.enabled)
-                if place.alertNotifications.enabled {
-                    Toggle(tr("Тривога (жовтий і червоний рівні, підвищення рівня)", "Alert (yellow and red levels, level raised)"), isOn: $place.alertNotifications.notifyAlert)
-                    Toggle(tr("Відбій", "All clear"), isOn: $place.alertNotifications.notifyAllClear)
-                    Toggle(tr("Можлива тривога: тривога в області, але не в місті", "Possible alert: alert in the region but not in the city"), isOn: $place.alertNotifications.notifyPotential)
-                }
-            } header: {
-                Text(tr("Сповіщення про тривоги", "Alert notifications"))
-            } footer: {
+        let n = $place.alertNotifications
+        Section {
+            Toggle(tr("Отримувати сповіщення про тривоги", "Get Alert Notifications"), isOn: reason == nil ? n.enabled : .constant(false))
+                .disabled(reason != nil)
+            if reason == nil, place.alertNotifications.enabled {
+                Toggle(tr("Тривога (жовтий і червоний рівні, підвищення рівня)", "Alert (yellow and red levels, level raised)"), isOn: n.notifyAlert)
+                Toggle(tr("Відбій", "All clear"), isOn: n.notifyAllClear)
+                Toggle(tr("Можлива тривога: тривога в області, але не в місті", "Possible alert: alert in the region but not in the city"), isOn: n.notifyPotential)
+            }
+        } header: {
+            Text(tr("Сповіщення про тривоги", "Alert notifications"))
+        } footer: {
+            if let reason {
+                Text(reason)
+            } else {
                 Text(tr("Перевірка раз на хвилину, тож нотифікація може прийти із затримкою до хвилини. Не покладайтеся лише на неї: слухайте сирени й офіційні канали. Якщо кілька локацій мають одне місто, сповіщення приходить один раз.", "Checked once a minute, so a notification can be up to a minute late. Don't rely on it alone: listen for sirens and official channels. If more than one location has the same city, the notification comes one time."))
             }
         }
@@ -211,6 +242,26 @@ struct PlaceAlertSection: View {
 // MARK: - Default name
 
 extension Place {
+    /// Are outage schedules available for what the form shows now. Before a city is selected,
+    /// the oblast in the "Region" picker decides. Schedules exist only for the Mykolaiv oblast.
+    func outagesAvailable(pickedOblast: Int?) -> Bool {
+        if !useCurrentLocation, alertUID == nil, let pickedOblast {
+            return pickedOblast == Place.outageOblastUID
+        }
+        return supportsOutages(.bundled)
+    }
+
+    /// The location as the form shows it: without the outage queues if schedules are not available.
+    /// The form does not show these queues, so it must not save them.
+    func withoutHiddenQueues(pickedOblast: Int?) -> Place {
+        guard !outagesAvailable(pickedOblast: pickedOblast) else { return self }
+        var p = self
+        p.queueId = nil
+        p.gavQueueId = nil
+        p.sgavQueueId = nil
+        return p
+    }
+
     /// The name to use if the user did not enter one: the city, the group or a hint.
     func defaultName(_ snapshot: Snapshot?) -> String {
         if let uid = alertUID, let loc = AlertLocations.bundled[uid] { return loc.displayShortName }
