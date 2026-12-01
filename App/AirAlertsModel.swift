@@ -338,7 +338,7 @@ final class AirAlertsModel: ObservableObject {
             // A new city is not an alert and not an all clear. After a test scenario, the first real response also gives no events.
             let previous = suppress ? nil : snapshots[target.uid]
             let events = AirAlertEvents.diff(old: previous?.status, new: status, now: now)
-            var new = AirAlertSnapshot(locationUID: target.uid, locationName: loc.shortName, status: status,
+            var new = AirAlertSnapshot(locationUID: target.uid, locationName: loc.displayShortName, status: status,
                                        fetchedAt: lastSuccessAt ?? now,
                                        lastEndedAt: snapshots[target.uid]?.lastEndedAt,
                                        lastStartedAt: snapshots[target.uid]?.lastStartedAt)

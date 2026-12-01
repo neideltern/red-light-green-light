@@ -11,16 +11,16 @@ enum SidebarItem: Hashable {
     #endif
 }
 
-/// The root of the app window. It keeps the selection when the language changes:
-/// a language change builds the content again (`.id(preferences)`), so that all texts change.
+/// The root of the app window. It keeps the selection.
 struct MainWindowRoot: View {
     @EnvironmentObject private var model: AppModel
     @State private var selection: SidebarItem?
 
     var body: some View {
         MainView(selection: $selection)
-            .id(model.preferences)
             .frame(minWidth: 760, minHeight: 540)
+            // Date and time controls use the app language and time format, not the system locale.
+            .environment(\.locale, L10n.locale)
             .onAppear {
                 if selection == nil { selection = model.places.first.map { .place($0.id) } ?? .general }
             }
@@ -38,7 +38,9 @@ struct MainView: View {
             Sidebar(selection: $selection, addingPlace: $addingPlace)
                 .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 340)
         } detail: {
-            detail
+            // A language change builds only the detail again, so that all its texts change.
+            // The sidebar stays: it observes the model and shows the new texts itself.
+            detail.id(model.preferences)
         }
         .sheet(isPresented: $addingPlace) {
             NewPlaceSheet { place in selection = .place(place.id) }
@@ -126,6 +128,10 @@ private struct Sidebar: View {
         }
         .listStyle(.sidebar)
         .toolbar {
+            // Push the "+" button to the right edge of the sidebar header.
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.flexible)
+            }
             ToolbarItem {
                 Button { addingPlace = true } label: {
                     Label(tr("Додати локацію", "Add Location"), systemImage: "plus")

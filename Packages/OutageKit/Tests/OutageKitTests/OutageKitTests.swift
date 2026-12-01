@@ -716,4 +716,23 @@ func snap(today runs: [(Int, Int, Character)], tomorrow: String? = nil) -> Snaps
     let back = try JSONDecoder().decode(Place.self, from: JSONEncoder().encode(q))
     #expect(back == q)
 }
+
+@Test func englishLocationNames() {
+    #expect(Transliteration.latin("Миколаїв") == "Mykolaiv")
+    #expect(Transliteration.latin("Запоріжжя") == "Zaporizhzhia")
+    #expect(Transliteration.latin("Згурівка") == "Zghurivka")
+    #expect(Transliteration.latin("Ізюм") == "Izium")
+    #expect(Transliteration.latin("Камінь-Каширська") == "Kamin-Kashyrska")
+    let l = AlertLocations.bundled
+    L10n.preferences = Preferences(language: .en, timeFormat: .h24)
+    #expect(l[17]?.displayName == "Mykolaiv Oblast")
+    #expect(l[98]?.displayName == "Mykolaivskyi Raion")
+    #expect(l[926]?.displayShortName == "Mykolaiv")
+    #expect(l[926]?.displayName == "Mykolaiv and Mykolaivska Hromada")
+    #expect(l.displayContext(of: 926) == "Mykolaivskyi Raion, Mykolaiv Oblast")
+    #expect(l[31]?.displayShortName == "Kyiv")
+    L10n.preferences = Preferences(language: .uk, timeFormat: .h24)
+    #expect(l[926]?.displayShortName == "м. Миколаїв")
+    #expect(l[17]?.displayName == "Миколаївська область")
+}
 }

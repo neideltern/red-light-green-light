@@ -32,14 +32,14 @@ struct PlaceCitySection: View {
             } else {
                 Picker(tr("Область", "Region"), selection: oblastSelection) {
                     Text(tr("Оберіть область", "Choose a region")).tag(Int?.none)
-                    ForEach(locations.oblasts) { Text($0.name).tag(Int?.some($0.uid)) }
+                    ForEach(sorted(locations.oblasts)) { Text($0.displayName).tag(Int?.some($0.uid)) }
                 }
                 if let oblastUID = oblastSelection.wrappedValue, locations[oblastUID]?.type == .oblast {
                     Picker(tr("Місто / громада", "City / community"), selection: $place.alertUID) {
                         Text(tr("Оберіть", "Choose")).tag(Int?.none)
                         Text(tr("Уся область", "Whole region")).tag(Int?.some(oblastUID))
                         Divider()
-                        ForEach(locations.hromadas(inOblast: oblastUID)) { Text($0.shortName).tag(Int?.some($0.uid)) }
+                        ForEach(sorted(locations.hromadas(inOblast: oblastUID))) { Text($0.displayShortName).tag(Int?.some($0.uid)) }
                     }
                 }
             }
@@ -53,12 +53,18 @@ struct PlaceCitySection: View {
     @ViewBuilder private var cityLabel: some View {
         if let uid = place.alertUID, let loc = locations[uid] {
             VStack(alignment: .trailing, spacing: 2) {
-                Text(loc.shortName)
-                Text(locations.context(of: uid)).font(.caption).foregroundStyle(.secondary)
+                Text(loc.displayShortName)
+                Text(locations.displayContext(of: uid)).font(.caption).foregroundStyle(.secondary)
             }
         } else {
             Text(tr("не визначено", "not determined")).foregroundStyle(.secondary)
         }
+    }
+
+    /// In English, sort by the English names. In Ukrainian, keep the table order (it ignores "м. ").
+    private func sorted(_ list: [AlertLocation]) -> [AlertLocation] {
+        guard L10n.lang == .en else { return list }
+        return list.sorted { $0.displayShortName.localizedStandardCompare($1.displayShortName) == .orderedAscending }
     }
 
     private func locate() {
@@ -201,7 +207,7 @@ struct PlaceAlertSection: View {
 extension Place {
     /// The name to use if the user did not enter one: the city, the group or a hint.
     func defaultName(_ snapshot: Snapshot?) -> String {
-        if let uid = alertUID, let loc = AlertLocations.bundled[uid] { return loc.shortName }
+        if let uid = alertUID, let loc = AlertLocations.bundled[uid] { return loc.displayShortName }
         if let q = queueId { return tr("Група", "Group") + " " + (snapshot?.queueName(q) ?? "\(q)") }
         return tr("Наприклад, Дім", "For example, Home")
     }

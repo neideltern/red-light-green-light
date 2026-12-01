@@ -137,7 +137,7 @@ public enum PlaceMigration {
         guard let alerts, let uid = alerts.locationUID else { return places }
         let note = AlertNotifications(notifyAlert: alerts.notifyAlert, notifyAllClear: alerts.notifyAllClear,
                                       notifyPotential: alerts.notifyPotential)
-        let cityName = locations[uid]?.shortName ?? tr("Місто", "City")
+        let cityName = locations[uid]?.displayShortName ?? tr("Місто", "City")
         if !places.isEmpty, locations.oblast(of: uid)?.uid == Place.outageOblastUID {
             places[0].alertUID = uid
             places[0].useCurrentLocation = alerts.useCurrentLocation

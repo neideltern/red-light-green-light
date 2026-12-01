@@ -10,6 +10,8 @@ The version number is `MARKETING_VERSION` in `project.yml`.
 - A location has an icon and a color. The "New Location" sheet follows "New List" in Reminders.
 - The location settings save automatically.
 - General settings: Open at Login, Language and Time Format as menus, Quit.
+- In English, the app shows English names of oblasts, raions and cities (official names of oblasts, national transliteration for the others).
+- Date and time controls use the app language and time format, not the system locale.
 - The Dock icon shows while the window is open. When you close the window, the app goes back to the background without a Dock icon.
 
 ### Fixed

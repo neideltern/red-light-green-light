@@ -34,9 +34,13 @@ struct PlaceDetailView: View {
                             .frame(width: 360)
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        TextField(tr("Назва", "Name"), text: $draft.name, prompt: Text(draft.defaultName(model.snapshot)))
-                            .textFieldStyle(.plain)
-                            .font(.title2.weight(.semibold))
+                        TextField(text: $draft.name, prompt: Text(draft.defaultName(model.snapshot))) {
+                            Text(tr("Назва", "Name"))
+                        }
+                        .labelsHidden()
+                        .textFieldStyle(.plain)
+                        .multilineTextAlignment(.leading)
+                        .font(.title2.weight(.semibold))
                         Text(summary).font(.callout).foregroundStyle(.secondary)
                     }
                 }
@@ -50,16 +54,19 @@ struct PlaceDetailView: View {
             PlaceAlertSection(place: $draft)
 
             Section {
-                HStack {
-                    Spacer()
-                    Button(tr("Видалити локацію…", "Delete Location…"), role: .destructive) { confirmDelete = true }
-                    Spacer()
-                }
             } footer: {
                 Text(tr("Щоб показати локацію на робочому столі, додайте віджет і оберіть її в «Редагувати віджет».", "To show the location on the desktop, add a widget and select the location in Edit Widget."))
             }
         }
         .formStyle(.grouped)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(role: .destructive) { confirmDelete = true } label: {
+                    Label(tr("Видалити локацію", "Delete Location"), systemImage: "trash")
+                }
+                .help(tr("Видалити локацію", "Delete Location"))
+            }
+        }
         .navigationTitle(draft.name.isEmpty ? draft.defaultName(model.snapshot) : draft.name)
         .confirmationDialog(tr("Видалити локацію «\(saved.name)»?", "Delete location “\(saved.name)”?"), isPresented: $confirmDelete) {
             Button(tr("Видалити", "Delete"), role: .destructive) { model.delete(draft.id) }
@@ -88,7 +95,7 @@ struct PlaceDetailView: View {
 
     private var summary: String {
         var parts: [String] = []
-        if let uid = draft.alertUID, let loc = AlertLocations.bundled[uid] { parts.append(loc.shortName) }
+        if let uid = draft.alertUID, let loc = AlertLocations.bundled[uid] { parts.append(loc.displayShortName) }
         if let q = draft.queueId { parts.append(tr("Група", "Group") + " " + (model.snapshot?.queueName(q) ?? "#\(q)")) }
         for id in draft.emergencyQueueIds {
             if let q = model.snapshot?.queue(id: id) { parts.append(q.displayName) }
