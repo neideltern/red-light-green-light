@@ -7,8 +7,10 @@ import SwiftUI
 
 struct PlaceCitySection: View {
     @Binding var place: Place
+    /// The oblast in the "Region" picker. The parent keeps it: the outage sections use it
+    /// before a city is selected.
+    @Binding var pickedOblast: Int?
     @EnvironmentObject private var model: AppModel
-    @State private var pickedOblast: Int?
     @State private var locating = false
     @State private var locateError: String?
 
@@ -97,11 +99,12 @@ struct PlaceCitySection: View {
 
 struct PlaceOutageSection: View {
     @Binding var place: Place
+    let pickedOblast: Int?
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
         Section {
-            if place.supportsOutages(.bundled) {
+            if place.outagesAvailable(pickedOblast: pickedOblast) {
                 Picker(tr("Група відключень (ГПВ)", "Outage group"), selection: $place.queueId) {
                     Text(tr("Не обрано", "None")).tag(Int?.none)
                     ForEach(model.snapshot?.gpvQueues ?? []) { Text($0.name).tag(Int?.some($0.id)) }
@@ -117,7 +120,7 @@ struct PlaceOutageSection: View {
         } header: {
             Text(tr("Відключення світла", "Power outages"))
         } footer: {
-            if place.supportsOutages(.bundled) {
+            if place.outagesAvailable(pickedOblast: pickedOblast) {
                 HStack(spacing: 4) {
                     Text(tr("Групу і черги ГАВ / СГАВ адреси показує сайт.", "The site shows the group and GAV / SGAV queues for your address."))
                     Link("off.energy.mk.ua", destination: URL(string: "https://off.energy.mk.ua/")!)
@@ -140,9 +143,10 @@ struct PlaceOutageSection: View {
 
 struct PlaceOutageNotificationsSection: View {
     @Binding var place: Place
+    let pickedOblast: Int?
 
     var body: some View {
-        if !place.supportsOutages(.bundled) {
+        if !place.outagesAvailable(pickedOblast: pickedOblast) {
             // Schedules do not exist for this oblast: the notifications are off and cannot be turned on.
             Section {
                 Toggle(tr("Отримувати сповіщення про графіки", "Get Schedule Notifications"), isOn: .constant(false))
@@ -221,6 +225,26 @@ struct PlaceAlertSection: View {
 // MARK: - Default name
 
 extension Place {
+    /// Are outage schedules available for what the form shows now. Before a city is selected,
+    /// the oblast in the "Region" picker decides. Schedules exist only for the Mykolaiv oblast.
+    func outagesAvailable(pickedOblast: Int?) -> Bool {
+        if !useCurrentLocation, alertUID == nil, let pickedOblast {
+            return pickedOblast == Place.outageOblastUID
+        }
+        return supportsOutages(.bundled)
+    }
+
+    /// The location as the form shows it: without the outage queues if schedules are not available.
+    /// The form does not show these queues, so it must not save them.
+    func withoutHiddenQueues(pickedOblast: Int?) -> Place {
+        guard !outagesAvailable(pickedOblast: pickedOblast) else { return self }
+        var p = self
+        p.queueId = nil
+        p.gavQueueId = nil
+        p.sgavQueueId = nil
+        return p
+    }
+
     /// The name to use if the user did not enter one: the city, the group or a hint.
     func defaultName(_ snapshot: Snapshot?) -> String {
         if let uid = alertUID, let loc = AlertLocations.bundled[uid] { return loc.displayShortName }
