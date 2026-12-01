@@ -704,4 +704,16 @@ func snap(today runs: [(Int, Int, Character)], tomorrow: String? = nil) -> Snaps
     // Unknown system language → Ukrainian. Saved settings without fields → system values.
     #expect(try! JSONDecoder().decode(Preferences.self, from: Data("{}".utf8)) == Preferences())
 }
+
+@Test func placeAppearanceDefaultsForOldData() throws {
+    let old = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Дім","alertUID":926,"useCurrentLocation":false}"#
+    let p = try JSONDecoder().decode(Place.self, from: Data(old.utf8))
+    #expect(p.symbol == Place.defaultSymbol)
+    #expect(p.color == .blue)
+    var q = p
+    q.symbol = "briefcase.fill"
+    q.color = .orange
+    let back = try JSONDecoder().decode(Place.self, from: JSONEncoder().encode(q))
+    #expect(back == q)
+}
 }

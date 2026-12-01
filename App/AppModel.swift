@@ -183,10 +183,19 @@ final class AppModel: ObservableObject {
 
     /// Adds a new location or saves a changed location.
     func save(_ place: Place) {
+        let old = places.first { $0.id == place.id }
+        var place = place
+        // Schedules exist only for the Mykolaiv oblast. For other cities, we do not save the queues.
+        if !place.supportsOutages(.bundled) {
+            place.queueId = nil
+            place.gavQueueId = nil
+            place.sgavQueueId = nil
+        }
         updatePlaces { list in
             if let i = list.firstIndex(where: { $0.id == place.id }) { list[i] = place } else { list.append(place) }
         }
-        if place.useCurrentLocation { Task { await locate(place.id) } }
+        // Find the city only for a new location or when geolocation is turned on.
+        if place.useCurrentLocation, old?.useCurrentLocation != true { Task { await locate(place.id) } }
     }
 
     func delete(_ id: UUID) {

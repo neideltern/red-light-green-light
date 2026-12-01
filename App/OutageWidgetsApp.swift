@@ -1,4 +1,5 @@
 import AppKit
+import OutageKit
 import SwiftUI
 import UserNotifications
 
@@ -7,13 +8,21 @@ struct OutageWidgetsApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        // AppDelegate controls the settings window (agent app without a Dock icon and a menu bar).
+        // AppDelegate controls the app window. The app is an agent (LSUIElement): it has no Dock icon
+        // while the window is closed.
         Settings { EmptyView() }
+            .commands {
+                // The standard "Settings…" item opens the app window, not the empty Settings scene.
+                CommandGroup(replacing: .appSettings) {
+                    Button(tr("Налаштування…", "Settings…")) { appDelegate.showSettings() }
+                        .keyboardShortcut(",")
+                }
+            }
     }
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate {
     let model = AppModel()
     lazy var airAlerts = AirAlertsModel(store: model.store, places: model.places)
     private var window: NSWindow?
@@ -88,19 +97,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func showSettings() {
         if window == nil {
-            let hosting = NSHostingController(rootView: SettingsView().environmentObject(model).environmentObject(airAlerts))
+            let hosting = NSHostingController(rootView: MainWindowRoot().environmentObject(model).environmentObject(airAlerts))
+            // SwiftUI puts the toolbar and the title of NavigationSplitView into the window.
+            hosting.sceneBridgingOptions = [.toolbars, .title]
             let w = NSWindow(contentViewController: hosting)
             w.title = "Red Light, Green Light"
-            w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            w.setContentSize(NSSize(width: 600, height: 820))
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.toolbarStyle = .unified
+            w.setContentSize(NSSize(width: 880, height: 640))
             w.isReleasedWhenClosed = false
             // Do not restore the window at login: the window opens only on a user action.
             w.isRestorable = false
+            w.delegate = self
             w.center()
+            w.setFrameAutosaveName("MainWindow")
             window = w
         }
-        NSApp.activate(ignoringOtherApps: true)
+        // Show the Dock icon while the window is open.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// The window closes: the app goes back to the background without a Dock icon.
+    func windowWillClose(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
     }
 
     // MARK: UNUserNotificationCenterDelegate
